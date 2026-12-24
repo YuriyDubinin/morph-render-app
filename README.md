@@ -63,6 +63,7 @@ app/
 1. В `react-router.config.ts` установить `ssr: true`.
 2. Установить сервер той же версии, что и React Router: `npm i @react-router/serve@7.18.8`.
 3. Добавить скрипт `"start": "react-router-serve ./build/server/index.js"`.
-4. Выполнить `npm run build` и `npm start`.
+4. В `app/routes/not-found.tsx` переименовать `clientLoader` в `loader`, чтобы сервер отвечал статусом 404.
+5. Выполнить `npm run build` и `npm start`.
 
 После этого для размещения понадобится Node.js-сервер, а не статический хостинг.
