@@ -9,6 +9,7 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import "./app.css";
 
 export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
@@ -20,6 +21,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f0f12" />
         <Meta />
         <Links />
       </head>
@@ -38,8 +41,10 @@ export default function App() {
 
 export function HydrateFallback() {
   return (
-    <main>
-      <p role="status">Загрузка…</p>
+    <main className="grid flex-1 place-items-center p-6">
+      <p role="status" className="text-muted">
+        Загрузка…
+      </p>
     </main>
   );
 }
@@ -57,12 +62,18 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   const stack = import.meta.env.DEV && error instanceof Error ? error.stack : undefined;
 
   return (
-    <main>
+    <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center">
       <title>{`${title} — MorphRender`}</title>
-      <h1>{title}</h1>
-      <p>{message}</p>
-      <a href="/">На главную</a>
-      {stack ? <pre>{stack}</pre> : null}
+      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+      <p className="text-muted">{message}</p>
+      <a href="/" className="text-accent underline underline-offset-4">
+        На главную
+      </a>
+      {stack ? (
+        <pre className="max-w-full overflow-x-auto rounded-lg bg-surface p-4 text-left text-sm">
+          {stack}
+        </pre>
+      ) : null}
     </main>
   );
 }

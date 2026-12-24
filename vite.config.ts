@@ -1,8 +1,9 @@
 import { reactRouter } from "@react-router/dev/vite";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [reactRouter()],
+  plugins: [tailwindcss(), reactRouter()],
   resolve: {
     // The "~/" alias has a single source of truth: tsconfig.json.
     tsconfigPaths: true,
