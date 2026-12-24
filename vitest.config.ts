@@ -11,6 +11,7 @@ export default defineConfig({
     include: ["app/**/*.test.{ts,tsx}"],
     setupFiles: ["./vitest.setup.ts"],
     restoreMocks: true,
+    unstubEnvs: true,
     unstubGlobals: true,
   },
 });

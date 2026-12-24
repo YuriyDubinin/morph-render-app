@@ -8,7 +8,7 @@ import {
   ScrollRestoration,
 } from "react-router";
 
-import { MotionProvider } from "~/motion/motion-provider";
+import { Providers } from "~/providers";
 
 import type { Route } from "./+types/root";
 import "./app.css";
@@ -39,9 +39,9 @@ export function Layout({ children }: { children: ReactNode }) {
 
 export default function App() {
   return (
-    <MotionProvider>
+    <Providers>
       <Outlet />
-    </MotionProvider>
+    </Providers>
   );
 }
 

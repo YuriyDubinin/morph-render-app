@@ -1,4 +1,7 @@
+import { ArrowUpRight } from "lucide-react";
 import * as m from "motion/react-m";
+
+import { Button } from "~/components/button";
 
 import type { Route } from "./+types/home";
 
@@ -20,6 +23,12 @@ export default function Home() {
       >
         <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">MorphRender</h1>
         <p className="max-w-prose text-lg text-muted">{description}</p>
+        <Button asChild className="mt-4">
+          <a href="https://github.com/YuriyDubinin/morph-render-app">
+            Репозиторий проекта
+            <ArrowUpRight aria-hidden="true" />
+          </a>
+        </Button>
       </m.div>
     </main>
   );
