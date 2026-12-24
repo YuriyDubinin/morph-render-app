@@ -1,12 +1,19 @@
+# OS
 .DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+
+# Logs
 *.log
 
 # Dependencies
-/node_modules/
-
-# React Router
-/.react-router/
-/build/
+node_modules/
 
 # Environment
 .env
@@ -14,4 +21,16 @@
 !.env.example
 
 # Tests
-/coverage/
+coverage/
+
+# Caches
+.cache/
+.eslintcache
+*.tsbuildinfo
+
+# React Router
+/.react-router/
+/build/
+
+# Local Claude Code settings
+.claude/settings.local.json

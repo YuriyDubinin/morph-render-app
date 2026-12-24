@@ -72,7 +72,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       <title>{`${title} — MorphRender`}</title>
       <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
       <p className="text-muted">{message}</p>
-      <a href="/" className="text-accent underline underline-offset-4">
+      <a
+        href="/"
+        className="inline-flex min-h-11 items-center text-accent underline underline-offset-4"
+      >
         На главную
       </a>
       {stack ? (

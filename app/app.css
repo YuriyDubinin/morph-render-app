@@ -12,6 +12,23 @@
   --accent: #4338ca;
   --on-accent: #ffffff;
   --focus: #4338ca;
+  --danger: #b91c1c;
+  --success: #15803d;
+
+  /* Soft backgrounds that tell the four services apart. */
+  --tone-taxi: #fef3c7;
+  --tone-food: #ffe4e0;
+  --tone-shop: #e0e7ff;
+  --tone-services: #d9f5e5;
+
+  /* Height of the sticky bar, used to offset other sticky elements. */
+  --bar: calc(3.5rem + env(safe-area-inset-top));
+}
+
+@media (width >= 64rem) {
+  :root {
+    --bar: 6.75rem;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -24,6 +41,12 @@
     --accent: #a5b4fc;
     --on-accent: #1e1b4b;
     --focus: #a5b4fc;
+    --danger: #fca5a5;
+    --success: #86efac;
+    --tone-taxi: #3b2f12;
+    --tone-food: #41211d;
+    --tone-shop: #25274d;
+    --tone-services: #17382a;
   }
 }
 
@@ -38,6 +61,43 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-focus: var(--focus);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-tone-taxi: var(--tone-taxi);
+  --color-tone-food: var(--tone-food);
+  --color-tone-shop: var(--tone-shop);
+  --color-tone-services: var(--tone-services);
+
+  --animate-fade-in: fade-in 200ms ease-out;
+  --animate-fade-out: fade-out 150ms ease-in;
+  --animate-sheet-in: sheet-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-sheet-out: sheet-out 180ms ease-in;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(2rem);
+    }
+  }
+
+  @keyframes sheet-out {
+    to {
+      opacity: 0;
+      transform: translateY(2rem);
+    }
+  }
 }
 
 @layer base {
@@ -50,10 +110,15 @@
     display: flex;
     min-height: 100dvh;
     flex-direction: column;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-      env(safe-area-inset-left);
+    /* The top inset belongs to the sticky bar, so its background reaches the screen edge. */
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     background-color: var(--canvas);
     color: var(--foreground);
+  }
+
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
   }
 
   :focus-visible {
