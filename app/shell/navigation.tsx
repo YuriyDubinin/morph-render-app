@@ -8,15 +8,16 @@ import {
   User,
 } from "lucide-react";
 import { Link, NavLink, useMatch } from "react-router";
-
 import { Counter } from "~/components/counter";
 import { iconButtonClass } from "~/components/icon-button";
 import { useConversations, useOrders } from "~/data/queries";
 import { VERTICAL_IDS, verticals } from "~/data/verticals";
 import { SearchForm } from "~/features/search/search-form";
+import { t, useI18n } from "~/i18n/translate";
 import { cn } from "~/lib/cn";
 import { AddressButton } from "~/shell/address-button";
 import { CartButton } from "~/shell/cart-button";
+import { LocaleButton } from "~/shell/locale-button";
 
 interface NavItem {
   to: string;
@@ -26,30 +27,32 @@ interface NavItem {
 }
 
 function useNavItems(): Record<"home" | "catalog" | "orders" | "messages" | "profile", NavItem> {
+  useI18n();
   const orders = useOrders();
   const conversations = useConversations();
   const activeOrders = orders.data?.filter((order) => order.state === "active").length ?? 0;
   const unread = conversations.data?.reduce((sum, item) => sum + item.unread, 0) ?? 0;
 
   return {
-    home: { to: "/", label: "Главная", icon: House, count: 0 },
-    catalog: { to: "/catalog", label: "Каталог", icon: LayoutGrid, count: 0 },
-    orders: { to: "/orders", label: "Заказы", icon: ReceiptText, count: activeOrders },
-    messages: { to: "/messages", label: "Сообщения", icon: MessageCircle, count: unread },
-    profile: { to: "/profile", label: "Профиль", icon: User, count: 0 },
+    home: { to: "/", label: t("Главная"), icon: House, count: 0 },
+    catalog: { to: "/catalog", label: t("Каталог"), icon: LayoutGrid, count: 0 },
+    orders: { to: "/orders", label: t("Заказы"), icon: ReceiptText, count: activeOrders },
+    messages: { to: "/messages", label: t("Сообщения"), icon: MessageCircle, count: unread },
+    profile: { to: "/profile", label: t("Профиль"), icon: User, count: 0 },
   };
 }
 
 function accessibleLabel({ label, count }: NavItem): string {
-  return count > 0 ? `${label}, новых: ${count}` : label;
+  return count > 0 ? t("{0}, новых: {1}", label, count) : label;
 }
 
 export function BottomNav() {
+  useI18n();
   const items = Object.values(useNavItems());
 
   return (
     <nav
-      aria-label="Основные разделы"
+      aria-label={t("Основные разделы")}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-canvas pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="mx-auto flex h-16 max-w-xl">
@@ -83,9 +86,10 @@ function sectionClass({ isActive }: { isActive: boolean }) {
 }
 
 export function DesktopHeader() {
+  useI18n();
   const { orders, messages, profile } = useNavItems();
   const isSearchPage = useMatch("/search") !== null;
-  const favorites: NavItem = { to: "/favorites", label: "Избранное", icon: Heart, count: 0 };
+  const favorites: NavItem = { to: "/favorites", label: t("Избранное"), icon: Heart, count: 0 };
 
   return (
     <header className="sticky top-0 z-30 hidden h-(--bar) border-b border-border bg-canvas lg:block">
@@ -99,7 +103,7 @@ export function DesktopHeader() {
         </Link>
         <AddressButton className="max-w-56" />
         <div className="min-w-0 flex-1">{isSearchPage ? null : <SearchForm />}</div>
-        <nav aria-label="Личные разделы" className="flex items-center">
+        <nav aria-label={t("Личные разделы")} className="flex items-center">
           {[orders, messages, favorites, profile].map((item) => (
             <NavLink
               key={item.to}
@@ -113,26 +117,27 @@ export function DesktopHeader() {
               <Counter value={item.count} />
             </NavLink>
           ))}
+          <LocaleButton className="mx-2" />
           <CartButton />
         </nav>
       </div>
-      <nav aria-label="Основные разделы" className="mx-auto max-w-7xl px-8">
+      <nav aria-label={t("Основные разделы")} className="mx-auto max-w-7xl px-8">
         <ul className="flex gap-6">
           <li>
             <NavLink to="/" end viewTransition className={sectionClass}>
-              Главная
+              {t("Главная")}
             </NavLink>
           </li>
           {VERTICAL_IDS.map((id) => (
             <li key={id}>
               <NavLink to={verticals[id].href} viewTransition className={sectionClass}>
-                {verticals[id].name}
+                {t(verticals[id].name)}
               </NavLink>
             </li>
           ))}
           <li>
             <NavLink to="/catalog" viewTransition className={sectionClass}>
-              Каталог
+              {t("Каталог")}
             </NavLink>
           </li>
         </ul>

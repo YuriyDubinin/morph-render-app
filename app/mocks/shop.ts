@@ -1,4 +1,6 @@
 import type { Category, Product, Store } from "~/data/types";
+import { photo, photoSeries } from "~/mocks/photo";
+import { productDetails } from "~/mocks/product-details";
 
 export const stores: Store[] = [
   {
@@ -9,6 +11,7 @@ export const stores: Store[] = [
     description: "Техника и аксессуары для дома и работы. Отправляем заказы в день оформления.",
     deliveryFee: 199_00,
     freeDeliveryFrom: 3000_00,
+    photo: photo("store-north-light"),
   },
   {
     id: "thread-room",
@@ -18,6 +21,7 @@ export const stores: Store[] = [
     description: "Одежда и обувь на каждый день. Возврат в течение 14 дней.",
     deliveryFee: 249_00,
     freeDeliveryFrom: 4000_00,
+    photo: photo("store-thread-room"),
   },
   {
     id: "home-shelf",
@@ -27,6 +31,7 @@ export const stores: Store[] = [
     description: "Посуда, текстиль и мелочи, которые делают дом уютным.",
     deliveryFee: 199_00,
     freeDeliveryFrom: 2500_00,
+    photo: photo("store-home-shelf"),
   },
   {
     id: "play-field",
@@ -36,6 +41,7 @@ export const stores: Store[] = [
     description: "Спорт, игрушки и товары для ухода за собой.",
     deliveryFee: 149_00,
     freeDeliveryFrom: 2000_00,
+    photo: photo("store-play-field"),
   },
 ];
 
@@ -43,49 +49,55 @@ export const categories: Category[] = [
   {
     id: "electronics",
     name: "Электроника",
+    photo: photo("product-p1"),
     subcategories: [
-      { id: "audio", name: "Аудио" },
-      { id: "gadgets", name: "Гаджеты" },
+      { id: "audio", name: "Аудио", photo: photo("product-p2") },
+      { id: "gadgets", name: "Гаджеты", photo: photo("product-p3") },
     ],
   },
   {
     id: "fashion",
     name: "Одежда и обувь",
+    photo: photo("product-p7"),
     subcategories: [
-      { id: "clothes", name: "Одежда" },
-      { id: "shoes", name: "Обувь" },
+      { id: "clothes", name: "Одежда", photo: photo("product-p5") },
+      { id: "shoes", name: "Обувь", photo: photo("product-p8") },
     ],
   },
   {
     id: "home",
     name: "Дом",
+    photo: photo("product-p10"),
     subcategories: [
-      { id: "kitchen", name: "Кухня" },
-      { id: "textile", name: "Текстиль" },
+      { id: "kitchen", name: "Кухня", photo: photo("product-p9") },
+      { id: "textile", name: "Текстиль", photo: photo("product-p12") },
     ],
   },
   {
     id: "beauty",
     name: "Красота",
+    photo: photo("product-p14"),
     subcategories: [
-      { id: "skin", name: "Уход за кожей" },
-      { id: "hair", name: "Волосы" },
+      { id: "skin", name: "Уход за кожей", photo: photo("product-p13") },
+      { id: "hair", name: "Волосы", photo: photo("product-p15") },
     ],
   },
   {
     id: "sport",
     name: "Спорт",
+    photo: photo("product-p19"),
     subcategories: [
-      { id: "fitness", name: "Фитнес" },
-      { id: "outdoor", name: "Активный отдых" },
+      { id: "fitness", name: "Фитнес", photo: photo("product-p17") },
+      { id: "outdoor", name: "Активный отдых", photo: photo("product-p20") },
     ],
   },
   {
     id: "kids",
     name: "Детям",
+    photo: photo("product-p21"),
     subcategories: [
-      { id: "toys", name: "Игрушки" },
-      { id: "creative", name: "Творчество" },
+      { id: "toys", name: "Игрушки", photo: photo("product-p22") },
+      { id: "creative", name: "Творчество", photo: photo("product-p23") },
     ],
   },
 ];
@@ -132,18 +144,18 @@ const rows: ProductRow[] = [
     [],
   ],
   [
-    "Хлопковая футболка свободного кроя",
+    "Тёплый свитер с орнаментом",
     "fashion",
     "clothes",
     "thread-room",
-    1290,
+    3490,
     null,
     4.5,
     670,
     CLOTHES_SIZES,
   ],
-  ["Утеплённая куртка", "fashion", "clothes", "thread-room", 8990, 12990, 4.7, 214, CLOTHES_SIZES],
-  ["Кроссовки для города", "fashion", "shoes", "thread-room", 5990, 7490, 4.6, 530, SHOE_SIZES],
+  ["Джинсовая куртка", "fashion", "clothes", "thread-room", 5490, 7990, 4.7, 214, CLOTHES_SIZES],
+  ["Кожаные кеды", "fashion", "shoes", "thread-room", 5990, 7490, 4.6, 530, SHOE_SIZES],
   ["Замшевые ботинки", "fashion", "shoes", "thread-room", 7490, null, 4.3, 97, SHOE_SIZES],
   [
     "Сковорода с антипригарным покрытием",
@@ -168,7 +180,7 @@ const rows: ProductRow[] = [
   ["Походный рюкзак 30 л", "sport", "outdoor", "play-field", 4490, null, 4.8, 156, COLORS],
   ["Термос 1 л", "sport", "outdoor", "home-shelf", 1590, 1990, 4.6, 704, []],
   ["Деревянный конструктор", "kids", "toys", "play-field", 1890, 2390, 4.9, 280, []],
-  ["Мягкая игрушка «Кит»", "kids", "toys", "play-field", 1190, null, 4.8, 366, []],
+  ["Пазл «Летний луг», 500 деталей", "kids", "toys", "play-field", 1190, null, 4.8, 366, []],
   ["Набор для рисования", "kids", "creative", "play-field", 1390, null, 4.7, 199, []],
   ["Пластилин, 24 цвета", "kids", "creative", "play-field", 590, 790, 4.6, 845, []],
 ];
@@ -191,8 +203,12 @@ export const products: Product[] = rows.map(
     rating,
     reviews,
     inStock: (index + 1) % OUT_OF_STOCK_STEP !== 0,
-    description:
-      "Описание появится вместе с настоящим каталогом. Здесь будут материалы, размеры, комплектация и правила ухода.",
+    description: productDetails[`p${index + 1}`]?.description ?? "",
+    specs: (productDetails[`p${index + 1}`]?.specs ?? []).map(([label, value]) => ({
+      name: label,
+      value,
+    })),
+    photos: photoSeries(`product-p${index + 1}`),
     variants: variants.map((variant, position) => ({
       id: `v${position + 1}`,
       name: variant,

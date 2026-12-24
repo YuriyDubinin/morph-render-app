@@ -1,5 +1,6 @@
 import { type ReactNode, useId } from "react";
 import { Link } from "react-router";
+import { t, useI18n } from "~/i18n/translate";
 
 interface SectionProps {
   title: string;
@@ -9,6 +10,7 @@ interface SectionProps {
 }
 
 export function Section({ title, moreHref, actions, children }: SectionProps) {
+  useI18n();
   const id = useId();
 
   return (
@@ -21,10 +23,10 @@ export function Section({ title, moreHref, actions, children }: SectionProps) {
           <Link
             to={moreHref}
             viewTransition
-            aria-label={`${title}: смотреть все`}
+            aria-label={t("{0}: смотреть все", title)}
             className="inline-flex min-h-11 items-center px-2 font-medium text-accent"
           >
-            Все
+            {t("Все")}
           </Link>
         ) : null}
         {actions}

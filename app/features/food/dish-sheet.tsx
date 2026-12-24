@@ -1,13 +1,15 @@
+import { UtensilsCrossed } from "lucide-react";
 import { useState } from "react";
-
 import { Button } from "~/components/button";
 import { Field } from "~/components/field";
 import { OptionRow } from "~/components/option-row";
+import { Picture } from "~/components/picture";
 import { QuantityStepper } from "~/components/quantity-stepper";
 import { Sheet } from "~/components/sheet";
 import type { Dish } from "~/data/types";
 import { type DishChoice, dishUnitPrice } from "~/features/cart/cart";
-import { formatPrice } from "~/lib/format";
+import { t, useI18n } from "~/i18n/translate";
+import { formatNumber, formatPrice } from "~/lib/format";
 
 interface DishSheetProps {
   dish: Dish;
@@ -17,6 +19,7 @@ interface DishSheetProps {
 }
 
 export function DishSheet({ dish, open, onOpenChange, onAdd }: DishSheetProps) {
+  useI18n();
   const [sizeId, setSizeId] = useState(dish.sizes[0]?.id);
   const [extraIds, setExtraIds] = useState<string[]>([]);
   const [note, setNote] = useState("");
@@ -39,15 +42,32 @@ export function DishSheet({ dish, open, onOpenChange, onAdd }: DishSheetProps) {
         <>
           <QuantityStepper label={dish.name} value={quantity} onChange={setQuantity} />
           <Button className="flex-1 whitespace-nowrap" onClick={() => onAdd(choice)}>
-            Добавить · {formatPrice(dishUnitPrice(dish, choice) * quantity)}
+            {t("Добавить")} · {formatPrice(dishUnitPrice(dish, choice) * quantity)}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
+        <Picture
+          photo={dish.photo}
+          icon={UtensilsCrossed}
+          tone="food"
+          sizes="(min-width: 40rem) 30rem, 100vw"
+          priority
+          className="aspect-video"
+        />
+        <p className="text-sm text-muted">
+          {dish.weight}
+          {dish.kcal > 0 ? ` · ${t("{0} ккал", formatNumber(dish.kcal))}` : null}
+          <span className="block">
+            {dish.allergens.length > 0
+              ? t("Аллергены: {0}", dish.allergens.join(", "))
+              : t("Основных аллергенов в составе нет")}
+          </span>
+        </p>
         {dish.sizes.length > 0 ? (
           <fieldset>
-            <legend className="font-semibold">Размер</legend>
+            <legend className="font-semibold">{dish.sizeLabel}</legend>
             {dish.sizes.map((size) => (
               <OptionRow
                 key={size.id}
@@ -64,7 +84,7 @@ export function DishSheet({ dish, open, onOpenChange, onAdd }: DishSheetProps) {
         ) : null}
         {dish.extras.length > 0 ? (
           <fieldset>
-            <legend className="font-semibold">Добавки</legend>
+            <legend className="font-semibold">{t("Добавки")}</legend>
             {dish.extras.map((extra) => (
               <OptionRow
                 key={extra.id}
@@ -85,8 +105,8 @@ export function DishSheet({ dish, open, onOpenChange, onAdd }: DishSheetProps) {
           </fieldset>
         ) : null}
         <Field
-          label="Комментарий"
-          placeholder="Например, без лука"
+          label={t("Комментарий")}
+          placeholder={t("Например, без лука")}
           maxLength={120}
           value={note}
           onChange={(event) => setNote(event.target.value)}

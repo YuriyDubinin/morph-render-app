@@ -1,10 +1,10 @@
 import { Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-
 import { IconButton } from "~/components/icon-button";
 import { useConversation, useMarkConversationRead, useSendMessage } from "~/data/queries";
 import type { Conversation } from "~/data/types";
 import { ConversationList } from "~/features/messages/conversation-list";
+import { t, useI18n } from "~/i18n/translate";
 import { cn } from "~/lib/cn";
 import { EntityFallback } from "~/shell/entity-fallback";
 import { Page } from "~/shell/page";
@@ -13,16 +13,18 @@ import { useToast } from "~/stores/toast";
 import type { Route } from "./+types/conversation";
 
 export default function ConversationPage({ params }: Route.ComponentProps) {
+  useI18n();
   const conversation = useConversation(params.conversationId);
 
   return conversation.data ? (
     <ConversationView key={conversation.data.id} conversation={conversation.data} />
   ) : (
-    <EntityFallback query={conversation} backTo="/messages" notFoundTitle="Диалог не найден" />
+    <EntityFallback query={conversation} backTo="/messages" notFoundTitle={t("Диалог не найден")} />
   );
 }
 
 function ConversationView({ conversation }: { conversation: Conversation }) {
+  useI18n();
   const { mutate: markRead } = useMarkConversationRead();
   const endRef = useRef<HTMLDivElement>(null);
   const messageCount = conversation.messages.length;
@@ -47,7 +49,11 @@ function ConversationView({ conversation }: { conversation: Conversation }) {
         </div>
         <div className="flex flex-1 flex-col lg:min-h-[32rem] lg:rounded-2xl lg:border lg:border-border lg:p-6">
           <p className="mb-4 text-center text-sm text-muted">{conversation.role}</p>
-          <ul aria-label="Переписка" aria-live="polite" className="flex flex-1 flex-col gap-2 pb-4">
+          <ul
+            aria-label={t("Переписка")}
+            aria-live="polite"
+            className="flex flex-1 flex-col gap-2 pb-4"
+          >
             {conversation.messages.map((message) => (
               <li
                 key={message.id}
@@ -56,7 +62,9 @@ function ConversationView({ conversation }: { conversation: Conversation }) {
                   message.own ? "self-end bg-accent text-on-accent" : "self-start bg-surface",
                 )}
               >
-                <span className="sr-only">{message.own ? "Вы: " : `${conversation.name}: `}</span>
+                <span className="sr-only">
+                  {message.own ? t("Вы: ") : `${conversation.name}: `}
+                </span>
                 <span className="[overflow-wrap:anywhere]">{message.text}</span>
                 <span className="ml-2 text-xs opacity-80">{message.time}</span>
               </li>
@@ -71,6 +79,7 @@ function ConversationView({ conversation }: { conversation: Conversation }) {
 }
 
 function MessageForm({ conversationId }: { conversationId: string }) {
+  useI18n();
   const [text, setText] = useState("");
   const sendMessage = useSendMessage(conversationId);
   const showToast = useToast((state) => state.show);
@@ -86,13 +95,13 @@ function MessageForm({ conversationId }: { conversationId: string }) {
         }
         sendMessage.mutate(trimmed, {
           onSuccess: () => setText(""),
-          onError: () => showToast("Сообщение не отправлено, попробуйте ещё раз"),
+          onError: () => showToast(t("Сообщение не отправлено, попробуйте ещё раз")),
         });
       }}
     >
       <input
-        aria-label="Сообщение"
-        placeholder="Сообщение"
+        aria-label={t("Сообщение")}
+        placeholder={t("Сообщение")}
         autoComplete="off"
         value={text}
         onChange={(event) => setText(event.target.value)}
@@ -100,7 +109,7 @@ function MessageForm({ conversationId }: { conversationId: string }) {
       />
       <IconButton
         type="submit"
-        label="Отправить"
+        label={t("Отправить")}
         icon={<Send />}
         disabled={!trimmed || sendMessage.isPending}
         className="bg-accent text-on-accent [&_svg]:size-5"

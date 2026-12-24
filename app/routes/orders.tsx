@@ -1,41 +1,41 @@
 import { ChevronRight, ReceiptText } from "lucide-react";
 import { Link } from "react-router";
-
 import { Badge } from "~/components/badge";
 import { Button } from "~/components/button";
 import { ChipGroup } from "~/components/chip-group";
-import { tones } from "~/components/placeholder";
+import { Picture } from "~/components/picture";
 import { EmptyState, QueryView, Skeleton } from "~/components/states";
 import { Tabs } from "~/components/tabs";
 import { useOrders } from "~/data/queries";
 import type { Order } from "~/data/types";
 import { orderStatus, VERTICAL_IDS, verticals } from "~/data/verticals";
-import { cn } from "~/lib/cn";
+import { t, useI18n } from "~/i18n/translate";
 import { formatDateTime, formatPrice } from "~/lib/format";
 import { useUrlState } from "~/lib/use-url-state";
 import { Page } from "~/shell/page";
 
 export default function Orders() {
+  useI18n();
   const { params, set } = useUrlState();
   const kind = params.get("kind");
 
   return (
-    <Page title="Заказы">
+    <Page title={t("Заказы")}>
       <ChipGroup
-        label="Тип заказа"
-        options={VERTICAL_IDS.map((id) => ({ value: id, label: verticals[id].name }))}
+        label={t("Тип заказа")}
+        options={VERTICAL_IDS.map((id) => ({ value: id, label: t(verticals[id].name) }))}
         value={kind ? [kind] : []}
         onChange={([value]) => set({ kind: value ?? null })}
       />
       <Tabs
-        label="Состояние заказов"
+        label={t("Состояние заказов")}
         value={params.get("tab") === "history" ? "history" : "active"}
         onChange={(value) => set({ tab: value === "history" ? value : null })}
         items={[
-          { value: "active", label: "Активные", content: <OrderList kind={kind} isActive /> },
+          { value: "active", label: t("Активные"), content: <OrderList kind={kind} isActive /> },
           {
             value: "history",
-            label: "История",
+            label: t("История"),
             content: <OrderList kind={kind} isActive={false} />,
           },
         ]}
@@ -45,6 +45,7 @@ export default function Orders() {
 }
 
 function OrderList({ kind, isActive }: { kind: string | null; isActive: boolean }) {
+  useI18n();
   const orders = useOrders();
 
   return (
@@ -65,11 +66,11 @@ function OrderList({ kind, isActive }: { kind: string | null; isActive: boolean 
         ) : (
           <EmptyState
             icon={ReceiptText}
-            title={isActive ? "Нет активных заказов" : "История пуста"}
+            title={isActive ? t("Нет активных заказов") : t("История пуста")}
             action={
               <Button asChild variant="secondary">
                 <Link to="/catalog" viewTransition>
-                  Выбрать сервис
+                  {t("Выбрать сервис")}
                 </Link>
               </Button>
             }
@@ -81,19 +82,21 @@ function OrderList({ kind, isActive }: { kind: string | null; isActive: boolean 
 }
 
 function OrderCard({ order }: { order: Order }) {
-  const { icon: Icon } = verticals[order.kind];
-
+  useI18n();
   return (
     <Link
       to={`/orders/${order.id}`}
       viewTransition
       className="flex items-center gap-3 rounded-2xl border border-border p-4"
     >
-      <span
-        className={cn("grid size-12 shrink-0 place-items-center rounded-xl", tones[order.kind])}
-      >
-        <Icon aria-hidden="true" className="size-6" strokeWidth={1.5} />
-      </span>
+      <Picture
+        photo={order.items.find((item) => item.photo)?.photo}
+        icon={verticals[order.kind].icon}
+        tone={order.kind}
+        ratio="square"
+        sizes="4rem"
+        className="size-16 shrink-0"
+      />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{order.title}</span>
         <span className="block text-sm text-muted">{formatDateTime(order.createdAt)}</span>

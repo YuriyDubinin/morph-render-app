@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { t } from "~/i18n/translate";
 
 interface Toast {
   id: number;
@@ -21,5 +22,5 @@ export const useToast = create<ToastState>()((set) => ({
 
 /** Honest answer for controls whose feature is not built yet. */
 export function showSoon() {
-  useToast.getState().show("Скоро появится");
+  useToast.getState().show(t("Скоро появится"));
 }

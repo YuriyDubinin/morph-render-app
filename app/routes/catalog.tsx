@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router";
-
-import { tones } from "~/components/placeholder";
+import { Picture } from "~/components/picture";
+import { ServiceTile } from "~/components/service-tile";
 import { QueryView, Skeleton } from "~/components/states";
-import { useCategories, useCuisines, useServiceCategories } from "~/data/queries";
-import type { Category, Vertical } from "~/data/types";
+import { useCategories, useCuisines, usePlaces, useServiceCategories } from "~/data/queries";
+import type { Category, PhotoOption, Vertical } from "~/data/types";
 import { VERTICAL_IDS, verticals } from "~/data/verticals";
+import { t, useI18n } from "~/i18n/translate";
 import { cn } from "~/lib/cn";
 import { Page } from "~/shell/page";
 
@@ -14,7 +15,7 @@ interface CatalogGroup {
   name: string;
   href: string;
   tone: Vertical;
-  links: { id: string; name: string; href: string }[];
+  links: (PhotoOption & { href: string })[];
 }
 
 function toGroup(category: Category): CatalogGroup {
@@ -25,41 +26,29 @@ function toGroup(category: Category): CatalogGroup {
     href,
     tone: "shop",
     links: category.subcategories.map((sub) => ({
-      id: sub.id,
-      name: sub.name,
+      ...sub,
       href: `${href}?sub=${sub.id}`,
     })),
   };
 }
 
 export default function Catalog() {
+  useI18n();
   const categories = useCategories();
   const cuisines = useCuisines();
   const serviceCategories = useServiceCategories();
+  const places = usePlaces();
   const [activeId, setActiveId] = useState("food");
 
   return (
-    <Page title="Каталог">
-      <nav aria-label="Сервисы">
-        <ul className="grid grid-cols-4 gap-2 lg:gap-4">
-          {VERTICAL_IDS.map((id) => {
-            const { name, href, icon: Icon } = verticals[id];
-            return (
-              <li key={id}>
-                <Link
-                  to={href}
-                  viewTransition
-                  className={cn(
-                    "flex h-20 flex-col items-center justify-center gap-1 rounded-xl text-sm font-medium",
-                    tones[id],
-                  )}
-                >
-                  <Icon aria-hidden="true" className="size-6" strokeWidth={1.5} />
-                  {name}
-                </Link>
-              </li>
-            );
-          })}
+    <Page title={t("Каталог")}>
+      <nav aria-label={t("Сервисы")}>
+        <ul className="grid grid-cols-5 gap-2 lg:gap-4">
+          {VERTICAL_IDS.map((id) => (
+            <li key={id}>
+              <ServiceTile id={id} size="mini" />
+            </li>
+          ))}
         </ul>
       </nav>
       <QueryView query={categories} skeleton={<Skeleton className="h-96" />}>
@@ -67,7 +56,7 @@ export default function Catalog() {
           const groups: CatalogGroup[] = [
             {
               id: "food",
-              name: "Кухни мира",
+              name: t("Кухни мира"),
               href: "/food",
               tone: "food",
               links: (cuisines.data ?? []).map((item) => ({
@@ -77,12 +66,22 @@ export default function Catalog() {
             },
             {
               id: "services",
-              name: "Услуги",
+              name: t("Услуги"),
               href: "/services",
               tone: "services",
               links: (serviceCategories.data ?? []).map((item) => ({
                 ...item,
                 href: `/services?category=${item.id}`,
+              })),
+            },
+            {
+              id: "stays",
+              name: t("Отели"),
+              href: "/stays",
+              tone: "stays",
+              links: (places.data ?? []).map((item) => ({
+                ...item,
+                href: `/stays?place=${item.id}`,
               })),
             },
             ...list.map(toGroup),
@@ -127,12 +126,16 @@ export default function Catalog() {
                           <Link
                             to={link.href}
                             viewTransition
-                            className={cn(
-                              "flex h-20 items-end rounded-xl p-2 text-xs leading-tight font-medium sm:p-3 sm:text-sm",
-                              tones[group.tone],
-                            )}
+                            className="block rounded-xl text-xs leading-tight font-medium sm:text-sm"
                           >
-                            {link.name}
+                            <Picture
+                              photo={link.photo}
+                              icon={verticals[group.tone].icon}
+                              tone={group.tone}
+                              sizes="(min-width: 80rem) 9rem, (min-width: 64rem) 11vw, 32vw"
+                              className="mb-1.5"
+                            />
+                            <span className="block min-h-[2lh]">{link.name}</span>
                           </Link>
                         </li>
                       ))}

@@ -3,15 +3,24 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { FavoriteButton } from "~/components/favorite-button";
-import { Placeholder } from "~/components/placeholder";
+import { Picture } from "~/components/picture";
 import { Skeleton } from "~/components/states";
-import type { Vertical } from "~/data/types";
+import type { Photo, Vertical } from "~/data/types";
+import { cn } from "~/lib/cn";
 import { useMorph } from "~/motion/use-morph";
+
+/** Names here often take two lines; the reserved space keeps prices in one row. */
+const LONG_TITLES: Vertical[] = ["shop", "services"];
 
 interface CardProps {
   to: string;
   /** Unique id like "product:p1": used for favorites and the page transition. */
   id: string;
+  photo: Photo | undefined;
+  /** Rendered width of the photo; cards differ between grids and carousels. */
+  sizes?: string;
+  /** Off for things that cannot be saved to favorites. */
+  hasFavorite?: boolean;
   title: string;
   tone: Vertical;
   icon: LucideIcon;
@@ -21,14 +30,38 @@ interface CardProps {
 }
 
 /** Shared card: the whole surface is a link, the heart is a separate button above it. */
-export function Card({ to, id, title, tone, icon, ratio, badge, children }: CardProps) {
+export function Card({
+  to,
+  id,
+  photo,
+  sizes = "(min-width: 80rem) 18.5rem, (min-width: 64rem) 22vw, (min-width: 40rem) 30vw, 45vw",
+  hasFavorite = true,
+  title,
+  tone,
+  icon,
+  ratio,
+  badge,
+  children,
+}: CardProps) {
   const morph = useMorph(to, id.replace(":", "-"));
 
   return (
     <article className="relative">
-      <Placeholder icon={icon} tone={tone} ratio={ratio} style={morph.style} />
+      <Picture
+        photo={photo}
+        icon={icon}
+        tone={tone}
+        ratio={ratio}
+        sizes={sizes}
+        style={morph.style}
+      />
       {badge ? <div className="absolute top-2 left-2">{badge}</div> : null}
-      <h3 className="mt-2 line-clamp-2 min-h-[2lh] text-sm leading-snug font-medium">
+      <h3
+        className={cn(
+          "mt-2 line-clamp-2 text-sm leading-snug font-medium",
+          LONG_TITLES.includes(tone) && "min-h-[2lh]",
+        )}
+      >
         <Link
           to={to}
           viewTransition
@@ -39,7 +72,14 @@ export function Card({ to, id, title, tone, icon, ratio, badge, children }: Card
         </Link>
       </h3>
       <div className="mt-1 flex flex-col items-start gap-0.5">{children}</div>
-      <FavoriteButton id={id} name={title} className="absolute top-0 right-0 z-1" />
+      {hasFavorite ? (
+        <FavoriteButton
+          id={id}
+          name={title}
+          // The plate keeps the heart visible on any photo.
+          className="absolute top-0 right-0 z-1 before:absolute before:inset-1 before:-z-1 before:rounded-full before:bg-canvas/85 [&_svg]:size-5"
+        />
+      ) : null}
     </article>
   );
 }

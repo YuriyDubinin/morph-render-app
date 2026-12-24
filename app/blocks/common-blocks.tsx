@@ -1,17 +1,25 @@
 import { ChevronRight, Search } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Link } from "react-router";
-
 import type { Block } from "~/blocks/types";
 import { Button } from "~/components/button";
 import { Carousel, CarouselItem } from "~/components/carousel";
 import { ChipGroup } from "~/components/chip-group";
-import { tones } from "~/components/placeholder";
+import { PhotoBanner } from "~/components/photo-banner";
+import { Picture } from "~/components/picture";
 import { Section } from "~/components/section";
+import { ServiceTile } from "~/components/service-tile";
 import { Skeleton } from "~/components/states";
-import { useCategories, useCuisines, useOrders, useServiceCategories } from "~/data/queries";
+import {
+  useCategories,
+  useCuisines,
+  useOrders,
+  usePlaces,
+  useServiceCategories,
+} from "~/data/queries";
+import type { PhotoOption, Vertical } from "~/data/types";
 import { orderStatus, VERTICAL_IDS, verticals } from "~/data/verticals";
 import { useAddToCart } from "~/features/cart/use-add-to-cart";
+import { t, useI18n } from "~/i18n/translate";
 import { cn } from "~/lib/cn";
 import { formatPrice } from "~/lib/format";
 import { useUrlState } from "~/lib/use-url-state";
@@ -35,6 +43,7 @@ export function SearchEntryBlock({ block }: { block: Block<"search-entry"> }) {
 }
 
 export function ActiveOrderBlock(_: { block: Block<"active-order"> }) {
+  useI18n();
   const orders = useOrders();
 
   if (orders.isPending) {
@@ -64,44 +73,36 @@ export function ActiveOrderBlock(_: { block: Block<"active-order"> }) {
   );
 }
 
+/** Five tiles without a gap: two wide ones and three narrow ones on phones, one row on desktop. */
+const WIDE_TILES = 2;
+
 export function ServiceGridBlock({ block }: { block: Block<"service-grid"> }) {
+  useI18n();
   const isRow = block.variant === "row";
 
   return (
     <section aria-label={block.props.title}>
       <ul
-        className={cn("grid gap-3 lg:grid-cols-4 lg:gap-4", isRow ? "grid-cols-4" : "grid-cols-2")}
+        className={cn(
+          "grid lg:grid-cols-5 lg:gap-4",
+          isRow ? "grid-cols-5 gap-2" : "grid-cols-6 gap-3",
+        )}
       >
-        {VERTICAL_IDS.map((id) => {
-          const { name, href, icon: Icon } = verticals[id];
+        {VERTICAL_IDS.map((id, index) => {
+          const isWide = index < WIDE_TILES;
           return (
-            <li key={id}>
-              <Link
-                to={href}
-                viewTransition
-                className={cn(
-                  "flex rounded-2xl font-semibold transition-opacity hover:opacity-80",
-                  isRow
-                    ? "h-20 flex-col items-center justify-center gap-1 text-sm"
-                    : "h-24 items-end justify-between p-4 text-lg",
-                  tones[id],
-                )}
-              >
-                {isRow ? null : name}
-                <Icon
-                  aria-hidden="true"
-                  className={isRow ? "size-6" : "size-9"}
-                  strokeWidth={1.5}
-                />
-                {isRow ? name : null}
-              </Link>
+            <li
+              key={id}
+              className={cn(!isRow && (isWide ? "col-span-3" : "col-span-2"), "lg:col-span-1")}
+            >
+              <ServiceTile id={id} size={isRow ? "mini" : isWide ? "wide" : "small"} />
             </li>
           );
         })}
       </ul>
       <Button asChild variant="secondary" className="mt-3 w-full lg:hidden">
         <Link to="/catalog" viewTransition>
-          Все сервисы и категории
+          {t("Все сервисы и категории")}
         </Link>
       </Button>
     </section>
@@ -111,18 +112,22 @@ export function ServiceGridBlock({ block }: { block: Block<"service-grid"> }) {
 export function PromoCarouselBlock({ block }: { block: Block<"promo-carousel"> }) {
   return (
     <Carousel title={block.props.title}>
-      {block.props.items.map((item) => (
+      {block.props.items.map((item, index) => (
         <CarouselItem key={item.id} className="w-72 lg:w-[25rem]">
-          <Link
-            to={item.href}
-            viewTransition
-            className={cn(
-              "flex h-36 flex-col justify-between rounded-2xl p-4 -outline-offset-2",
-              tones[item.tone],
-            )}
-          >
-            <span className="text-xl font-bold tracking-tight">{item.title}</span>
-            <span className="text-sm">{item.text}</span>
+          <Link to={item.href} viewTransition className="block rounded-2xl">
+            <PhotoBanner
+              photo={item.photo}
+              tone={item.tone}
+              sizes="(min-width: 64rem) 25rem, 18rem"
+              // Only the first banner is surely on the first screen.
+              priority={index === 0}
+              className="h-48 lg:h-56"
+            >
+              <span className="block text-lg leading-tight font-bold tracking-tight">
+                {item.title}
+              </span>
+              <span className="mt-1 block text-sm">{item.text}</span>
+            </PhotoBanner>
           </Link>
         </CarouselItem>
       ))}
@@ -130,66 +135,53 @@ export function PromoCarouselBlock({ block }: { block: Block<"promo-carousel"> }
   );
 }
 
-function formatCountdown(seconds: number): string {
-  const parts = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
-  return parts.map((part) => String(part).padStart(2, "0")).join(":");
-}
-
-export function CountdownPromoBlock({ block }: { block: Block<"countdown-promo"> }) {
-  const { title, text, href, durationMinutes } = block.props;
-  const [secondsLeft, setSecondsLeft] = useState(durationMinutes * 60);
-  const isOver = secondsLeft <= 0;
-
-  useEffect(() => {
-    if (isOver) {
-      return;
-    }
-
-    const timer = setInterval(() => setSecondsLeft((value) => value - 1), 1000);
-    return () => clearInterval(timer);
-  }, [isOver]);
-
-  if (isOver) {
-    return null;
-  }
-
-  return (
-    <Link
-      to={href}
-      viewTransition
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-tone-shop p-4"
-    >
-      <span>
-        <span className="block text-xl font-bold tracking-tight">{title}</span>
-        <span className="block text-sm">{text}</span>
-      </span>
-      <span role="timer" className="text-2xl font-bold tabular-nums">
-        {formatCountdown(secondsLeft)}
-      </span>
-    </Link>
-  );
-}
-
+/** `skeleton` is the usual height of the chips, so the list below does not jump. */
 const chipSources = {
   cuisines: {
     useOptions: useCuisines,
     param: "cuisine",
+    skeleton: "h-37 md:h-11",
+    tone: "food",
     href: (id: string) => `/food?cuisine=${id}`,
   },
   "product-categories": {
     useOptions: useCategories,
     param: "category",
+    tone: "shop",
+    skeleton: "h-37 md:h-11",
     href: (id: string) => `/shop/category/${id}`,
   },
   "service-categories": {
     useOptions: useServiceCategories,
     param: "category",
+    tone: "services",
+    skeleton: "h-37 md:h-11",
     href: (id: string) => `/services?category=${id}`,
+  },
+  places: {
+    useOptions: usePlaces,
+    param: "place",
+    tone: "stays",
+    skeleton: "h-24 md:h-11",
+    href: (id: string) => `/stays?place=${id}`,
   },
 } as const;
 
+function ChipPhoto({ option, tone }: { option: PhotoOption; tone: Vertical }) {
+  return (
+    <Picture
+      photo={option.photo}
+      icon={verticals[tone].icon}
+      tone={tone}
+      ratio="square"
+      sizes="2rem"
+      className="-ml-2.5 size-8 shrink-0 rounded-full"
+    />
+  );
+}
+
 export function CategoryChipsBlock({ block }: { block: Block<"category-chips"> }) {
-  const { useOptions, param, href } = chipSources[block.props.source];
+  const { useOptions, param, tone, skeleton, href } = chipSources[block.props.source];
   const options = useOptions();
   const { params, set } = useUrlState();
   const selected = params.get(param);
@@ -201,7 +193,11 @@ export function CategoryChipsBlock({ block }: { block: Block<"category-chips"> }
         block.variant === "filter" ? (
           <ChipGroup
             label={block.props.title}
-            options={options.data.map((option) => ({ value: option.id, label: option.name }))}
+            options={options.data.map((option) => ({
+              value: option.id,
+              label: option.name,
+              leading: <ChipPhoto option={option} tone={tone} />,
+            }))}
             value={selected ? [selected] : []}
             onChange={([value]) => set({ [param]: value ?? null })}
           />
@@ -212,8 +208,9 @@ export function CategoryChipsBlock({ block }: { block: Block<"category-chips"> }
                 <Link
                   to={href(option.id)}
                   viewTransition
-                  className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface px-4 text-sm font-medium"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-surface px-4 text-sm font-medium"
                 >
+                  <ChipPhoto option={option} tone={tone} />
                   {option.name}
                 </Link>
               </li>
@@ -221,13 +218,14 @@ export function CategoryChipsBlock({ block }: { block: Block<"category-chips"> }
           </ul>
         )
       ) : (
-        <Skeleton className="h-24 lg:h-11" />
+        <Skeleton className={skeleton} />
       )}
     </Section>
   );
 }
 
 export function RepeatOrdersBlock({ block }: { block: Block<"repeat-orders"> }) {
+  useI18n();
   const orders = useOrders();
   const { addToCart, confirmation } = useAddToCart();
   const finished = orders.data
@@ -242,14 +240,20 @@ export function RepeatOrdersBlock({ block }: { block: Block<"repeat-orders"> }) 
     <Carousel title={block.props.title} moreHref="/orders?tab=history">
       {finished ? (
         finished.map((order) => {
-          const { icon: Icon } = verticals[order.kind];
           const isCartOrder = order.lines.length > 0;
 
           return (
             <CarouselItem key={order.id} className="w-72">
               <div className="flex h-36 flex-col justify-between rounded-2xl border border-border p-4">
                 <div className="flex gap-3">
-                  <Icon aria-hidden="true" className="size-5 shrink-0 text-muted" />
+                  <Picture
+                    photo={order.items.find((item) => item.photo)?.photo}
+                    icon={verticals[order.kind].icon}
+                    tone={order.kind}
+                    ratio="square"
+                    sizes="3rem"
+                    className="size-12 shrink-0"
+                  />
                   <div className="min-w-0">
                     <p className="truncate font-medium">{order.title}</p>
                     <p className="truncate text-sm text-muted">
@@ -262,19 +266,19 @@ export function RepeatOrdersBlock({ block }: { block: Block<"repeat-orders"> }) 
                   {isCartOrder ? (
                     <Button
                       variant="secondary"
-                      aria-label={`Повторить: ${order.title}`}
+                      aria-label={t("Повторить: {0}", order.title)}
                       onClick={() => addToCart(order.lines)}
                     >
-                      Повторить
+                      {t("Повторить")}
                     </Button>
                   ) : (
                     <Button asChild variant="secondary">
                       <Link
                         to={order.repeatHref}
                         viewTransition
-                        aria-label={`Повторить: ${order.title}`}
+                        aria-label={t("Повторить: {0}", order.title)}
                       >
-                        Повторить
+                        {t("Повторить")}
                       </Link>
                     </Button>
                   )}

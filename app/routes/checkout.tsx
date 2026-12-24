@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-
 import { Button } from "~/components/button";
 import { Field } from "~/components/field";
 import { RadioChips } from "~/components/radio-chips";
@@ -17,9 +16,10 @@ import {
   missingForMinOrder,
 } from "~/features/cart/cart";
 import { TotalsList } from "~/features/cart/totals-list";
-import { formatPrice, plural } from "~/lib/format";
+import { t, useI18n } from "~/i18n/translate";
+import { formatPrice } from "~/lib/format";
 import { Page, StickyBar } from "~/shell/page";
-import { useCart } from "~/stores/cart";
+import { useCart, useCartLines } from "~/stores/cart";
 import { usePreferences } from "~/stores/preferences";
 import { useToast } from "~/stores/toast";
 
@@ -29,9 +29,10 @@ const DELIVERY_SLOTS: Record<CartGroup["kind"], string[]> = {
 };
 
 export default function Checkout() {
+  useI18n();
   const [searchParams] = useSearchParams();
   const kind: CartGroup["kind"] = searchParams.get("kind") === "food" ? "food" : "shop";
-  const cart = useCart((state) => state.lines);
+  const cart = useCartLines();
   const promoCode = useCart((state) => state.promoCode);
   const lines = checkoutLines(cart, kind);
   const totals = cartTotals(lines, promoCode);
@@ -52,14 +53,14 @@ export default function Checkout() {
 
   if (!isBusy && (lines.length === 0 || missingForMinOrder(lines) > 0)) {
     return (
-      <Page title="Оформление" backTo="/cart">
+      <Page title={t("Оформление")} backTo="/cart">
         <EmptyState
-          title="Пока нечего оформлять"
-          text="Проверьте корзину: возможно, товары не выбраны или сумма меньше минимальной."
+          title={t("Пока нечего оформлять")}
+          text={t("Проверьте корзину: возможно, товары не выбраны или сумма меньше минимальной.")}
           action={
             <Button asChild>
               <Link to="/cart" viewTransition>
-                Открыть корзину
+                {t("Открыть корзину")}
               </Link>
             </Button>
           }
@@ -82,7 +83,7 @@ export default function Checkout() {
         title:
           groups.length === 1 && firstGroup
             ? firstGroup.group.name
-            : `Заказ из ${plural(groups.length, ["магазина", "магазинов", "магазинов"])}`,
+            : `Заказ из ${groups.length} магазинов`,
         state: "active",
         step: 0,
         items: lines.map((line) => ({
@@ -91,11 +92,12 @@ export default function Checkout() {
           details: line.details,
           quantity: line.quantity,
           price: line.unitPrice * line.quantity,
+          photo: line.photo,
         })),
         total: totals.total,
         address: address.line,
         payment: payment.name,
-        comment: [slot, comment.trim()].filter(Boolean).join(". "),
+        comment: [slot, comment.trim()].filter(Boolean).join(" · "),
         repeatHref: kind === "food" ? `/food/${firstGroup?.group.id}` : "/shop",
         lines,
       },
@@ -105,49 +107,49 @@ export default function Checkout() {
           // Only what was ordered leaves the cart.
           useCart.getState().remove(lines.map((line) => line.key));
         },
-        onError: () => showToast("Не удалось оформить заказ, попробуйте ещё раз"),
+        onError: () => showToast(t("Не удалось оформить заказ, попробуйте ещё раз")),
       },
     );
   }
 
   const submit = (
     <Button className="flex-1" disabled={isBusy || !address || !payment} onClick={placeOrder}>
-      {isBusy ? "Оформляем…" : `Заказать · ${formatPrice(totals.total)}`}
+      {isBusy ? t("Оформляем…") : t("Заказать · {0}", formatPrice(totals.total))}
     </Button>
   );
 
   return (
-    <Page title="Оформление" backTo="/cart">
+    <Page title={t("Оформление")} backTo="/cart">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex flex-col gap-6">
-          <Section title="Адрес">
+          <Section title={t("Адрес")}>
             <AddressOptions />
           </Section>
-          <Section title="Время доставки">
+          <Section title={t("Время доставки")}>
             <RadioChips
-              label="Время доставки"
+              label={t("Время доставки")}
               hideLabel
-              options={slots.map((item) => ({ value: item, label: item }))}
+              options={slots.map((item) => ({ value: item, label: t(item) }))}
               value={slot}
               onChange={setSlot}
             />
           </Section>
-          <Section title="Оплата">
+          <Section title={t("Оплата")}>
             <PaymentOptions />
           </Section>
           <Field
-            label="Комментарий"
-            placeholder="Подъезд, этаж, домофон"
+            label={t("Комментарий")}
+            placeholder={t("Подъезд, этаж, домофон")}
             maxLength={200}
             value={comment}
             onChange={(event) => setComment(event.target.value)}
           />
         </div>
         <aside
-          aria-label="Ваш заказ"
+          aria-label={t("Ваш заказ")}
           className="self-start rounded-2xl bg-surface p-4 lg:sticky lg:top-[calc(var(--bar)+1.5rem)] lg:p-6"
         >
-          <h2 className="mb-3 text-lg font-bold">Ваш заказ</h2>
+          <h2 className="mb-3 text-lg font-bold">{t("Ваш заказ")}</h2>
           <ul className="mb-4 flex flex-col gap-2">
             {lines.map((line) => (
               <li key={line.key} className="flex justify-between gap-4 text-sm">

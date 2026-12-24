@@ -1,7 +1,7 @@
 import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
-
 import { IconButton } from "~/components/icon-button";
+import { t, useI18n } from "~/i18n/translate";
 import { cn } from "~/lib/cn";
 import { useBack } from "~/lib/use-back";
 import { CartButton } from "~/shell/cart-button";
@@ -56,11 +56,12 @@ export function Page({
 }
 
 export function BackButton({ fallback, className }: { fallback: string; className?: string }) {
+  useI18n();
   const goBack = useBack(fallback);
 
   return (
     <IconButton
-      label="Назад"
+      label={t("Назад")}
       icon={<ChevronLeft />}
       onClick={goBack}
       className={cn("-ml-3", className)}

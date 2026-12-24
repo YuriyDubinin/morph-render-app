@@ -1,7 +1,6 @@
 import { ShoppingCart } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-
 import { Button } from "~/components/button";
 import { Field } from "~/components/field";
 import { Section } from "~/components/section";
@@ -16,26 +15,28 @@ import {
 } from "~/features/cart/cart";
 import { LineRow } from "~/features/cart/line-row";
 import { TotalsList } from "~/features/cart/totals-list";
+import { t, useI18n } from "~/i18n/translate";
 import { formatPrice } from "~/lib/format";
 import { Page } from "~/shell/page";
-import { useCart } from "~/stores/cart";
+import { useCart, useCartLines } from "~/stores/cart";
 
 export default function Cart() {
-  const lines = useCart((state) => state.lines);
+  useI18n();
+  const lines = useCartLines();
   const food = lines.filter((line) => line.group.kind === "food");
   const goods = lines.filter((line) => line.group.kind === "shop");
 
   return (
-    <Page title="Корзина" backTo="/">
+    <Page title={t("Корзина")} backTo="/">
       {lines.length === 0 ? (
         <EmptyState
           icon={ShoppingCart}
-          title="В корзине пусто"
-          text="Добавьте блюда или товары, и они появятся здесь."
+          title={t("В корзине пусто")}
+          text={t("Добавьте блюда или товары, и они появятся здесь.")}
           action={
             <Button asChild>
               <Link to="/catalog" viewTransition>
-                Перейти в каталог
+                {t("Перейти в каталог")}
               </Link>
             </Button>
           }
@@ -43,8 +44,8 @@ export default function Cart() {
       ) : (
         <>
           <PromoForm />
-          {food.length > 0 ? <CartPart title="Еда" kind="food" lines={food} /> : null}
-          {goods.length > 0 ? <CartPart title="Товары" kind="shop" lines={goods} /> : null}
+          {food.length > 0 ? <CartPart title={t("Еда")} kind="food" lines={food} /> : null}
+          {goods.length > 0 ? <CartPart title={t("Товары")} kind="shop" lines={goods} /> : null}
         </>
       )}
     </Page>
@@ -52,10 +53,11 @@ export default function Cart() {
 }
 
 function PromoForm() {
+  useI18n();
   const promoCode = useCart((state) => state.promoCode);
   const applyPromo = useCart((state) => state.applyPromo);
   const [code, setCode] = useState(promoCode);
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState(false);
 
   return (
     <form
@@ -63,24 +65,24 @@ function PromoForm() {
       onSubmit={(event) => {
         event.preventDefault();
         const isValid = applyPromo(code);
-        setError(isValid || !code.trim() ? undefined : "Такого промокода нет");
+        setError(!isValid && code.trim() !== "");
       }}
     >
       <div className="flex items-start gap-3">
         <Field
-          label="Промокод"
-          placeholder="Например, MORPH10"
+          label={t("Промокод")}
+          placeholder={t("Например, MORPH10")}
           autoComplete="off"
           value={code}
-          error={error}
+          error={error ? t("Такого промокода нет") : undefined}
           onChange={(event) => setCode(event.target.value)}
         />
         <Button type="submit" variant="secondary" className="mt-6 min-h-12">
-          Применить
+          {t("Применить")}
         </Button>
       </div>
       <p role="status" className="mt-1 text-sm text-success">
-        {promoCode ? `Код ${promoCode} применён` : ""}
+        {promoCode ? t("Код {0} применён", promoCode) : ""}
       </p>
     </form>
   );
@@ -94,6 +96,7 @@ interface CartPartProps {
 
 /** Food and goods are delivered differently, so each part has its own checkout. */
 function CartPart({ title, kind, lines }: CartPartProps) {
+  useI18n();
   const promoCode = useCart((state) => state.promoCode);
   const setSelected = useCart((state) => state.setSelected);
   const chosen = checkoutLines(lines, kind);
@@ -122,7 +125,7 @@ function CartPart({ title, kind, lines }: CartPartProps) {
                     leading={
                       kind === "shop" ? (
                         <label className="-mt-2 -ml-2 grid size-11 shrink-0 cursor-pointer place-items-center">
-                          <span className="sr-only">Выбрать: {line.title}</span>
+                          <span className="sr-only">{t("Выбрать: {0}", line.title)}</span>
                           <input
                             type="checkbox"
                             checked={line.selected}
@@ -144,18 +147,18 @@ function CartPart({ title, kind, lines }: CartPartProps) {
             {chosen.length === 0 || missing > 0 ? (
               <>
                 <Button disabled className="w-full">
-                  Оформить
+                  {t("Оформить")}
                 </Button>
                 <p className="mt-2 text-center text-sm text-muted">
                   {missing > 0
-                    ? `До минимального заказа не хватает ${formatPrice(missing)}`
-                    : "Выберите хотя бы один товар"}
+                    ? t("До минимального заказа не хватает {0}", formatPrice(missing))
+                    : t("Выберите хотя бы один товар")}
                 </p>
               </>
             ) : (
               <Button asChild className="w-full">
                 <Link to={`/checkout?kind=${kind}`} viewTransition>
-                  Оформить
+                  {t("Оформить")}
                 </Link>
               </Button>
             )}

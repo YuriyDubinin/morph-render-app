@@ -1,3 +1,4 @@
+import { t, useI18n } from "~/i18n/translate";
 import { cn } from "~/lib/cn";
 import { formatPrice } from "~/lib/format";
 
@@ -8,6 +9,7 @@ interface PriceProps {
 }
 
 export function Price({ amount, oldAmount, className }: PriceProps) {
+  useI18n();
   const isDiscounted = oldAmount !== undefined && oldAmount > amount;
 
   return (
@@ -16,7 +18,7 @@ export function Price({ amount, oldAmount, className }: PriceProps) {
       {isDiscounted ? (
         <>
           <s className="text-sm font-normal text-muted">
-            <span className="sr-only">Старая цена: </span>
+            <span className="sr-only">{t("Старая цена:")} </span>
             {formatPrice(oldAmount)}
           </s>
           <span className="text-sm text-danger">

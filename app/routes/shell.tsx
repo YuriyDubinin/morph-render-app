@@ -1,4 +1,5 @@
 import { matchPath, Outlet, useLocation } from "react-router";
+import { t, useI18n } from "~/i18n/translate";
 
 import { cn } from "~/lib/cn";
 import { BottomNav, DesktopHeader } from "~/shell/navigation";
@@ -10,10 +11,12 @@ const FOCUSED_SCREENS = [
   "/checkout",
   "/shop/product/:productId",
   "/services/:providerId",
+  "/stays/:stayId",
   "/messages/:conversationId",
 ];
 
 export default function Shell() {
+  useI18n();
   const { pathname } = useLocation();
   const isFocused = FOCUSED_SCREENS.some((pattern) => matchPath(pattern, pathname));
 
@@ -23,7 +26,7 @@ export default function Shell() {
         href="#content"
         className="sr-only z-60 rounded-lg bg-accent font-medium text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-3"
       >
-        Перейти к содержимому
+        {t("Перейти к содержимому")}
       </a>
       <DesktopHeader />
       <main

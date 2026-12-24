@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type ReactNode, useRef } from "react";
-
 import { IconButton } from "~/components/icon-button";
 import { Section } from "~/components/section";
+import { t, useI18n } from "~/i18n/translate";
 import { cn } from "~/lib/cn";
 
 interface CarouselProps {
@@ -13,6 +13,7 @@ interface CarouselProps {
 
 /** Native scroll-snap list. Arrow buttons are an extra for mouse users on wide screens. */
 export function Carousel({ title, moreHref, children }: CarouselProps) {
+  useI18n();
   const listRef = useRef<HTMLUListElement>(null);
 
   function scroll(direction: 1 | -1) {
@@ -26,9 +27,13 @@ export function Carousel({ title, moreHref, children }: CarouselProps) {
       moreHref={moreHref}
       actions={
         <div className="hidden lg:flex">
-          <IconButton label={`${title}: назад`} icon={<ChevronLeft />} onClick={() => scroll(-1)} />
           <IconButton
-            label={`${title}: вперёд`}
+            label={t("{0}: назад", title)}
+            icon={<ChevronLeft />}
+            onClick={() => scroll(-1)}
+          />
+          <IconButton
+            label={t("{0}: вперёд", title)}
             icon={<ChevronRight />}
             onClick={() => scroll(1)}
           />

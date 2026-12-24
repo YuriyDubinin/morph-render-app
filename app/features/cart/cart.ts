@@ -1,6 +1,7 @@
 import type {
   Dish,
   Money,
+  Photo,
   PricedOption,
   Product,
   ProductVariant,
@@ -29,6 +30,7 @@ export interface CartLine {
   group: CartGroup;
   title: string;
   details: string;
+  photo?: Photo;
   unitPrice: Money;
   quantity: number;
   /** Goods can be checked out partially; food is always checked out whole. */
@@ -78,6 +80,7 @@ export function dishLine(venue: Venue, dish: Dish, choice: DishChoice): CartLine
     },
     title: dish.name,
     details: details.filter(Boolean).join(", "),
+    photo: dish.photo,
     unitPrice: dishUnitPrice(dish, choice),
     quantity: choice.quantity,
     selected: true,
@@ -102,6 +105,7 @@ export function productLine(
     },
     title: product.name,
     details: variant?.name ?? "",
+    photo: product.photos[0],
     unitPrice: product.price,
     quantity,
     selected: true,

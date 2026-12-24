@@ -16,6 +16,9 @@ export default [
     route("services", "routes/services.tsx"),
     route("services/:providerId", "routes/provider.tsx"),
 
+    route("stays", "routes/stays.tsx"),
+    route("stays/:stayId", "routes/stay.tsx"),
+
     route("cart", "routes/cart.tsx"),
     route("checkout", "routes/checkout.tsx"),
     route("orders", "routes/orders.tsx"),
@@ -26,6 +29,7 @@ export default [
     route("profile/addresses", "routes/addresses.tsx"),
     route("profile/payments", "routes/payments.tsx"),
     route("favorites", "routes/favorites.tsx"),
+    route("credits", "routes/credits.tsx"),
   ]),
   route("*", "routes/not-found.tsx"),
 ] satisfies RouteConfig;

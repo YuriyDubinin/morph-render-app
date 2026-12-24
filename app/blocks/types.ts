@@ -1,4 +1,4 @@
-import type { Vertical } from "~/data/types";
+import type { Photo, Vertical } from "~/data/types";
 
 /**
  * Catalog of blocks a screen can be built from. A block description must stay plain JSON:
@@ -15,16 +15,33 @@ export interface BlockCatalog {
     variant: "default";
     props: {
       title: string;
-      items: { id: string; title: string; text: string; href: string; tone: Vertical }[];
+      items: {
+        id: string;
+        title: string;
+        text: string;
+        href: string;
+        tone: Vertical;
+        photo?: Photo;
+      }[];
     };
   };
-  "countdown-promo": {
+  /** Editor's pick: a photo with a story and things from any service. */
+  collection: {
     variant: "default";
-    props: { title: string; text: string; href: string; durationMinutes: number };
+    props: {
+      title: string;
+      text: string;
+      tone: Vertical;
+      photo?: Photo;
+      items: { kind: "venue" | "product" | "provider" | "stay"; id: string }[];
+    };
   };
   "category-chips": {
     variant: "links" | "filter";
-    props: { title: string; source: "cuisines" | "product-categories" | "service-categories" };
+    props: {
+      title: string;
+      source: "cuisines" | "product-categories" | "service-categories" | "places";
+    };
   };
   "repeat-orders": { variant: "default"; props: { title: string; limit: number } };
   "venue-list": {
@@ -33,12 +50,22 @@ export interface BlockCatalog {
   };
   "product-list": {
     variant: "carousel" | "grid";
-    props: { title: string; source: "deals" | "top-rated" | "all"; pageSize: number };
+    props: { title: string; source: "deals" | "top-rated" | "full-price"; pageSize: number };
   };
   "provider-list": {
     variant: "carousel" | "filtered-grid";
+    /** The carousel shows the most reviewed ones. */
     props: { title: string; moreHref?: string };
   };
+  "dish-list": {
+    variant: "default";
+    props: { title: string; venueId: string; moreHref?: string };
+  };
+  "stay-list": {
+    variant: "carousel" | "filtered-grid";
+    props: { title: string; moreHref?: string };
+  };
+  "trip-form": { variant: "default"; props: { title: string } };
   "store-list": { variant: "default"; props: { title: string } };
 }
 
@@ -54,7 +81,7 @@ export type Block<T extends BlockType = BlockType> = {
   };
 }[T];
 
-export type ScreenId = "home" | "food" | "shop" | "services";
+export type ScreenId = "home" | "food" | "shop" | "services" | "stays";
 
 export interface ScreenLayout {
   screen: ScreenId;

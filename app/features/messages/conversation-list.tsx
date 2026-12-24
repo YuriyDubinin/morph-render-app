@@ -1,9 +1,10 @@
 import { NavLink } from "react-router";
-
 import { QueryView, Skeleton } from "~/components/states";
 import { useConversations } from "~/data/queries";
+import { t, useI18n } from "~/i18n/translate";
 
 export function ConversationList() {
+  useI18n();
   const conversations = useConversations();
 
   return (
@@ -31,7 +32,7 @@ export function ConversationList() {
                 </span>
                 {conversation.unread > 0 ? (
                   <span className="min-w-6 rounded-full bg-accent px-1.5 text-center text-sm leading-6 font-semibold text-on-accent">
-                    <span className="sr-only">Новых: </span>
+                    <span className="sr-only">{t("Новых:")} </span>
                     {conversation.unread}
                   </span>
                 ) : null}

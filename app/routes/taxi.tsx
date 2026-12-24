@@ -1,6 +1,5 @@
 import * as m from "motion/react-m";
 import { useEffect, useReducer, useState } from "react";
-
 import { ConfirmSheet } from "~/components/sheet";
 import { useAddress, useCreateOrder, usePaymentMethods } from "~/data/queries";
 import type { NewOrder } from "~/data/types";
@@ -21,6 +20,7 @@ import {
   RidingStep,
   SearchingStep,
 } from "~/features/taxi/steps";
+import { localize, t, toSource, useI18n } from "~/i18n/translate";
 import { MotionProvider } from "~/motion/motion-provider";
 import { BackButton } from "~/shell/page";
 import { usePreferences } from "~/stores/preferences";
@@ -44,7 +44,11 @@ function routeOf(state: RideState) {
 }
 
 export default function Taxi() {
-  const [state, dispatch] = useReducer(rideReducer, initialRide);
+  useI18n();
+  const [ride, dispatchRide] = useReducer(rideReducer, initialRide);
+  // The ride keeps the source text, so it follows the language in the middle of a trip.
+  const state = localize(ride);
+  const dispatch = (action: RideAction) => dispatchRide(toSource(action));
   const [isCancelling, setIsCancelling] = useState(false);
   const home = useAddress(usePreferences((store) => store.addressId)).data;
   const route = routeOf(state);
@@ -62,7 +66,7 @@ export default function Taxi() {
 
     // Cleared when the step changes or the page is left.
     const timer = setTimeout(() => {
-      dispatch(next.action);
+      dispatchRide(next.action);
       if (next.action.type === "finish" && trip) {
         createOrder(toOrder(trip, payment));
       }
@@ -74,7 +78,7 @@ export default function Taxi() {
 
   return (
     <div className="relative h-dvh overflow-hidden lg:flex lg:h-[calc(100dvh-var(--bar))]">
-      <title>Такси — MorphRender</title>
+      <title>{`${t("Такси")} — MorphRender`}</title>
       <div className="absolute inset-x-0 top-0 h-[60%] lg:relative lg:order-2 lg:h-full lg:flex-1">
         <MapView
           from={route?.from ?? home?.point}
@@ -93,7 +97,7 @@ export default function Taxi() {
         className="absolute inset-x-0 bottom-0 max-h-[75%] min-h-[42%] overflow-y-auto rounded-t-2xl border-t border-border bg-canvas px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:static lg:max-h-none lg:w-[26rem] lg:rounded-none lg:border-t-0 lg:border-r lg:p-8"
       >
         <h1 id="taxi-title" className="mb-3 text-2xl font-bold tracking-tight">
-          Такси
+          {t("Такси")}
         </h1>
         <MotionProvider>
           <m.div key={state.step} initial={{ y: 16 }} animate={{ y: 0 }}>
@@ -104,9 +108,9 @@ export default function Taxi() {
       <ConfirmSheet
         open={isCancelling && (state.step === "searching" || state.step === "arriving")}
         onOpenChange={setIsCancelling}
-        title="Отменить поездку?"
-        description="Маршрут сохранится, и вы сможете выбрать другой тариф."
-        confirmLabel="Да, отменить"
+        title={t("Отменить поездку?")}
+        description={t("Маршрут сохранится, и вы сможете выбрать другой тариф.")}
+        confirmLabel={t("Да, отменить")}
         onConfirm={() => dispatch({ type: "cancel" })}
       />
     </div>

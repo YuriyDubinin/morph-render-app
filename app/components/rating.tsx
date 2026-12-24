@@ -1,14 +1,16 @@
 import { Star } from "lucide-react";
+import { t, useI18n } from "~/i18n/translate";
 
-import { plural } from "~/lib/format";
+import { formatNumber, plural } from "~/lib/format";
 
 export function Rating({ value, reviews }: { value: number; reviews?: number }) {
-  const text = value.toLocaleString("ru-RU", { minimumFractionDigits: 1 });
+  useI18n();
+  const text = formatNumber(value, 1);
 
   return (
     <span className="inline-flex items-center gap-1 text-sm">
       <Star aria-hidden="true" className="size-4 shrink-0 fill-current" />
-      <span className="sr-only">Рейтинг</span>
+      <span className="sr-only">{t("Рейтинг")}</span>
       <span className="font-medium">{text}</span>
       {reviews === undefined ? null : (
         <span className="text-muted">

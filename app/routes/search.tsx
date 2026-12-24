@@ -1,27 +1,38 @@
 import { type ReactNode, useEffect, useState } from "react";
-
 import { CardGrid, CardGridSkeleton } from "~/components/card-grid";
 import { SearchField } from "~/components/search-field";
 import { Section } from "~/components/section";
 import { EmptyState } from "~/components/states";
 import { Tabs } from "~/components/tabs";
-import { useCuisines, useProducts, useProviders, useVenues } from "~/data/queries";
+import {
+  useCuisines,
+  useDishes,
+  usePlaces,
+  useProducts,
+  useProviders,
+  useStays,
+  useVenues,
+} from "~/data/queries";
+import { DishCard } from "~/features/food/dish-card";
 import { VenueCard } from "~/features/food/venue-card";
 import { ProviderCard } from "~/features/services/provider-card";
 import { ProductCard } from "~/features/shop/product-card";
+import { StayCard } from "~/features/stays/stay-card";
+import { localize, t, useI18n } from "~/i18n/translate";
 import { useUrlState } from "~/lib/use-url-state";
 import { Page } from "~/shell/page";
 import { usePreferences } from "~/stores/preferences";
 
-const POPULAR = ["Пицца", "Наушники", "Уборка", "Бургеры", "Плед"];
+const POPULAR = ["Пицца", "Наушники", "Маникюр", "Рацион", "Море"];
 const DEBOUNCE_MS = 300;
-const TABS = ["all", "food", "shop", "services"];
+const TABS = ["all", "food", "shop", "services", "stays"];
 
 function matches(query: string, ...fields: (string | undefined)[]): boolean {
   return fields.some((field) => field?.toLocaleLowerCase("ru").includes(query));
 }
 
 export default function Search() {
+  useI18n();
   const { params, set } = useUrlState();
   const query = params.get("q") ?? "";
   // The field reacts at once; the URL and the results follow after a pause.
@@ -55,11 +66,11 @@ export default function Search() {
   }, [text]);
 
   return (
-    <Page title="Поиск" backTo="/">
+    <Page title={t("Поиск")} backTo="/">
       <search>
         <SearchField
-          label="Поиск по всем сервисам"
-          placeholder="Еда, товары, услуги"
+          label={t("Поиск по всем сервисам")}
+          placeholder={t("Еда, товары, услуги, отели")}
           value={text}
           onChange={setText}
         />
@@ -69,9 +80,13 @@ export default function Search() {
       ) : (
         <>
           {recent.length > 0 ? (
-            <Suggestions title="Недавние запросы" items={recent} onSelect={setText} />
+            <Suggestions title={t("Недавние запросы")} items={recent} onSelect={setText} />
           ) : null}
-          <Suggestions title="Популярные запросы" items={POPULAR} onSelect={setText} />
+          <Suggestions
+            title={t("Популярные запросы")}
+            items={localize(POPULAR)}
+            onSelect={setText}
+          />
         </>
       )}
     </Page>
@@ -105,22 +120,40 @@ function Suggestions({ title, items, onSelect }: SuggestionsProps) {
 }
 
 function Results({ query, onSuggest }: { query: string; onSuggest: (text: string) => void }) {
+  useI18n();
   const { params, set } = useUrlState();
   const venues = useVenues();
   const cuisines = useCuisines();
   const products = useProducts();
   const providers = useProviders();
+  const dishes = useDishes();
+  const stays = useStays();
+  const places = usePlaces();
 
-  if (!(venues.data && cuisines.data && products.data && providers.data)) {
+  if (
+    !(
+      venues.data &&
+      cuisines.data &&
+      products.data &&
+      providers.data &&
+      dishes.data &&
+      stays.data &&
+      places.data
+    )
+  ) {
     return <CardGridSkeleton />;
   }
 
   const text = query.toLocaleLowerCase("ru");
   const cuisineNames = new Map(cuisines.data.map((item) => [item.id, item.name]));
-  const food = venues.data
-    // Cuisine names stand in for dish search until the backend can do it.
-    .filter((item) => matches(text, item.name, cuisineNames.get(item.cuisineId)))
-    .map((item) => <VenueCard key={item.id} venue={item} />);
+  const food = [
+    ...venues.data
+      .filter((item) => matches(text, item.name, cuisineNames.get(item.cuisineId)))
+      .map((item) => <VenueCard key={item.id} venue={item} />),
+    ...dishes.data
+      .filter(({ dish }) => matches(text, dish.name, dish.description, dish.section))
+      .map((item) => <DishCard key={item.id} item={item} />),
+  ];
   const shop = products.data
     .filter((item) => matches(text, item.name))
     .map((item) => <ProductCard key={item.id} product={item} />);
@@ -129,16 +162,26 @@ function Results({ query, onSuggest }: { query: string; onSuggest: (text: string
       matches(text, item.name, item.profession, ...item.services.map((service) => service.name)),
     )
     .map((item) => <ProviderCard key={item.id} provider={item} />);
-  const all = [...food, ...shop, ...services];
+  const placeNames = new Map(places.data.map((place) => [place.id, place.name]));
+  const hotels = stays.data
+    .filter((item) =>
+      matches(text, item.name, placeNames.get(item.placeId), item.location, item.about),
+    )
+    .map((item) => <StayCard key={item.id} stay={item} />);
+  const all = [...food, ...shop, ...services, ...hotels];
 
   if (all.length === 0) {
     return (
       <>
         <EmptyState
-          title={`По запросу «${query}» ничего не нашлось`}
-          text="Проверьте написание или попробуйте один из популярных запросов."
+          title={t("По запросу «{0}» ничего не нашлось", query)}
+          text={t("Проверьте написание или попробуйте один из популярных запросов.")}
         />
-        <Suggestions title="Популярные запросы" items={POPULAR} onSelect={onSuggest} />
+        <Suggestions
+          title={t("Популярные запросы")}
+          items={localize(POPULAR)}
+          onSelect={onSuggest}
+        />
       </>
     );
   }
@@ -153,21 +196,22 @@ function Results({ query, onSuggest }: { query: string; onSuggest: (text: string
         cards.length > 0 ? (
           <CardGrid>{cards}</CardGrid>
         ) : (
-          <EmptyState title="В этом разделе ничего не нашлось" />
+          <EmptyState title={t("В этом разделе ничего не нашлось")} />
         ),
     };
   }
 
   return (
     <Tabs
-      label="Результаты поиска"
+      label={t("Результаты поиска")}
       value={TABS.includes(tab) ? tab : "all"}
       onChange={(value) => set({ tab: value === "all" ? null : value })}
       items={[
-        resultTab("all", "Всё", all),
-        resultTab("food", "Еда", food),
-        resultTab("shop", "Товары", shop),
-        resultTab("services", "Услуги", services),
+        resultTab("all", t("Всё"), all),
+        resultTab("food", t("Еда"), food),
+        resultTab("shop", t("Товары"), shop),
+        resultTab("services", t("Услуги"), services),
+        resultTab("stays", t("Отели"), hotels),
       ]}
     />
   );

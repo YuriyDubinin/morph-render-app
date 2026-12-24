@@ -7,6 +7,7 @@ import {
   Scripts,
   ScrollRestoration,
 } from "react-router";
+import { t, useI18n } from "~/i18n/translate";
 
 import { Providers } from "~/providers";
 
@@ -45,11 +46,12 @@ export default function App() {
   );
 }
 
+/** Prerendered before the language is known, so it has no words to translate. */
 export function HydrateFallback() {
   return (
     <main className="grid flex-1 place-items-center p-6">
-      <p role="status" className="text-muted">
-        Загрузка…
+      <p role="status" className="text-xl font-bold tracking-tight text-muted">
+        MorphRender
       </p>
     </main>
   );
@@ -57,13 +59,17 @@ export function HydrateFallback() {
 
 function describeError(error: unknown): { title: string; message: string } {
   if (isRouteErrorResponse(error) && error.status === 404) {
-    return { title: "Страница не найдена", message: "Проверьте адрес или вернитесь на главную." };
+    return {
+      title: t("Страница не найдена"),
+      message: t("Проверьте адрес или вернитесь на главную."),
+    };
   }
 
-  return { title: "Что-то пошло не так", message: "Обновите страницу или попробуйте позже." };
+  return { title: t("Что-то пошло не так"), message: t("Обновите страницу или попробуйте позже.") };
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  useI18n();
   const { title, message } = describeError(error);
   const stack = import.meta.env.DEV && error instanceof Error ? error.stack : undefined;
 
@@ -76,7 +82,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
         href="/"
         className="inline-flex min-h-11 items-center text-accent underline underline-offset-4"
       >
-        На главную
+        {t("На главную")}
       </a>
       {stack ? (
         <pre className="max-w-full overflow-x-auto rounded-lg bg-surface p-4 text-left text-sm">

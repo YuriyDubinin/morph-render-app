@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 
 import { cn } from "~/lib/cn";
 
-const ratios = {
+export const ratios = {
   square: "aspect-square",
   photo: "aspect-4/3",
   wide: "aspect-video",
@@ -14,6 +14,7 @@ export const tones = {
   food: "bg-tone-food",
   shop: "bg-tone-shop",
   services: "bg-tone-services",
+  stays: "bg-tone-stays",
 } as const;
 
 interface PlaceholderProps extends ComponentProps<"div"> {
@@ -22,7 +23,7 @@ interface PlaceholderProps extends ComponentProps<"div"> {
   ratio?: keyof typeof ratios;
 }
 
-/** Stands in for a photo until real images exist; keeps the space so nothing jumps. */
+/** Stands in for a missing photo and keeps its space, so nothing jumps. */
 export function Placeholder({
   icon: Icon,
   tone,

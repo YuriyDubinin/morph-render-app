@@ -32,5 +32,8 @@ coverage/
 /.react-router/
 /build/
 
+# Photo originals, see scripts/images.mjs
+/assets-src/
+
 # Local Claude Code settings
 .claude/settings.local.json

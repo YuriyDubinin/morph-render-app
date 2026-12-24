@@ -1,6 +1,14 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  queryOptions,
+  type UseQueryOptions,
+  type UseQueryResult,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
-import type { NewOrder, Order, Product } from "~/data/types";
+import type { MenuItem, NewOrder, Order, Product, ServiceProvider } from "~/data/types";
+import { localize, toSource, useI18n } from "~/i18n/translate";
 
 /*
  * The only module that knows where data comes from. To connect a real backend,
@@ -15,10 +23,6 @@ const addresses = queryOptions({
 const paymentMethods = queryOptions({
   queryKey: ["payment-methods"],
   queryFn: async () => (await server()).getPaymentMethods(),
-});
-const reviews = queryOptions({
-  queryKey: ["reviews"],
-  queryFn: async () => (await server()).getReviews(),
 });
 const cuisines = queryOptions({
   queryKey: ["cuisines"],
@@ -48,6 +52,18 @@ const providers = queryOptions({
   queryKey: ["providers"],
   queryFn: async () => (await server()).getProviders(),
 });
+const dishes = queryOptions({
+  queryKey: ["dishes"],
+  queryFn: async () => (await server()).getDishes(),
+});
+const places = queryOptions({
+  queryKey: ["places"],
+  queryFn: async () => (await server()).getPlaces(),
+});
+const stays = queryOptions({
+  queryKey: ["stays"],
+  queryFn: async () => (await server()).getStays(),
+});
 const rideOptions = queryOptions({
   queryKey: ["ride-options"],
   queryFn: async () => (await server()).getRideOptions(),
@@ -61,24 +77,52 @@ const conversations = queryOptions({
   queryFn: async () => (await server()).getConversations(),
 });
 
-export const useAddresses = () => useQuery(addresses);
-export const usePaymentMethods = () => useQuery(paymentMethods);
-export const useReviews = () => useQuery(reviews);
-export const useCuisines = () => useQuery(cuisines);
-export const useVenues = () => useQuery(venues);
-export const useCategories = () => useQuery(categories);
+type TextQuery<T> = UseQueryOptions<T, Error, T, string[]>;
+
+/** The cache keeps the source text; every screen gets it in the current language and currency. */
+function useText<T>(query: TextQuery<T>): UseQueryResult<T>;
+function useText<T, R>(query: TextQuery<T>, select?: (data: T) => R): UseQueryResult<R>;
+function useText<T, R>(query: TextQuery<T>, select?: (data: T) => R) {
+  useI18n();
+  return useQuery({
+    ...query,
+    select: (data: T) => (select ? select(localize(data)) : localize(data)),
+  });
+}
+
+export const useAddresses = () => useText(addresses);
+export const usePaymentMethods = () => useText(paymentMethods);
+export const useCuisines = () => useText(cuisines);
+export const useVenues = () => useText(venues);
+export const useCategories = () => useText(categories);
 /** `select` narrows the cached list, for example to deals only. */
-export const useProducts = (select?: (list: Product[]) => Product[]) =>
-  useQuery({ ...products, select });
-export const useStores = () => useQuery(stores);
-export const useServiceCategories = () => useQuery(serviceCategories);
-export const useProviders = () => useQuery(providers);
-export const useRideOptions = () => useQuery(rideOptions);
-export const useOrders = () => useQuery(orders);
-export const useConversations = () => useQuery(conversations);
+export const useProducts = (select?: (list: Product[]) => Product[]) => useText(products, select);
+export const useDishes = (select?: (list: MenuItem[]) => MenuItem[]) => useText(dishes, select);
+export const usePlaces = () => useText(places);
+export const useStays = () => useText(stays);
+export const useStores = () => useText(stores);
+export const useServiceCategories = () => useText(serviceCategories);
+export const useProviders = (select?: (list: ServiceProvider[]) => ServiceProvider[]) =>
+  useText(providers, select);
+export const useRideOptions = () => useText(rideOptions);
+export const useOrders = () => useText(orders);
+export const useConversations = () => useText(conversations);
+
+/** Topic of the reviews: "food", "product", "stays" and so on. */
+export const useReviews = (topic: string) =>
+  useText({
+    queryKey: ["reviews", topic],
+    queryFn: async () => (await server()).getReviews(topic),
+  });
+
+export const usePhotoCredits = () =>
+  useQuery({
+    queryKey: ["photo-credits"],
+    queryFn: async () => (await server()).getPhotoCredits(),
+  });
 
 export const useMenu = (venueId: string) =>
-  useQuery({
+  useText({
     queryKey: ["menu", venueId],
     queryFn: async () => (await server()).getMenu(venueId),
   });
@@ -86,7 +130,7 @@ export const useMenu = (venueId: string) =>
 export const useSchedule = (providerId: string) =>
   useQuery({
     queryKey: ["schedule", providerId],
-    queryFn: async () => (await server()).getSchedule(),
+    queryFn: async () => (await server()).getSchedule(providerId),
   });
 
 /** Null means "not found", as opposed to "still loading". */
@@ -96,23 +140,34 @@ const byId =
     list.find((item) => item.id === id) ?? null;
 
 // Single items come from the cached lists, so a page opened from a card has its data at once.
-export const useAddress = (id: string) => useQuery({ ...addresses, select: byId(id) });
-export const useVenue = (id: string) => useQuery({ ...venues, select: byId(id) });
-export const useProduct = (id: string) => useQuery({ ...products, select: byId(id) });
-export const useStore = (id: string) => useQuery({ ...stores, select: byId(id) });
-export const useCategory = (id: string) => useQuery({ ...categories, select: byId(id) });
-export const useProvider = (id: string) => useQuery({ ...providers, select: byId(id) });
-export const useOrder = (id: string) => useQuery({ ...orders, select: byId(id) });
-export const useConversation = (id: string) => useQuery({ ...conversations, select: byId(id) });
+export const useAddress = (id: string) => useText(addresses, byId(id));
+export const useVenue = (id: string) => useText(venues, byId(id));
+export const useProduct = (id: string) => useText(products, byId(id));
+export const useStore = (id: string) => useText(stores, byId(id));
+export const useCategory = (id: string) => useText(categories, byId(id));
+export const useProvider = (id: string) => useText(providers, byId(id));
+export const useStay = (id: string) => useText(stays, byId(id));
+export const useOrder = (id: string) => useText(orders, byId(id));
+export const useConversation = (id: string) => useText(conversations, byId(id));
 
 export function useCreateOrder() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (order: NewOrder): Promise<Order> => (await server()).createOrder(order),
+    mutationFn: async (order: NewOrder): Promise<Order> =>
+      (await server()).createOrder(toSource(order)),
     // Put the order into the cached list right away: the next screen is its own page.
     onSuccess: (order) =>
       queryClient.setQueryData(orders.queryKey, (list) => list && [order, ...list]),
+  });
+}
+
+export function useCancelOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (id: string) => (await server()).cancelOrder(id),
+    onSuccess: (list) => queryClient.setQueryData(orders.queryKey, list),
   });
 }
 

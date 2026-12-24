@@ -1,8 +1,8 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { CircleAlert, type LucideIcon, SearchX } from "lucide-react";
 import type { ReactNode } from "react";
-
 import { Button } from "~/components/button";
+import { t, useI18n } from "~/i18n/translate";
 import { cn } from "~/lib/cn";
 
 export function Skeleton({ className }: { className?: string }) {
@@ -33,15 +33,16 @@ export function EmptyState({ icon: Icon = SearchX, title, text, action }: StateP
 }
 
 export function ErrorState({ onRetry }: { onRetry: () => void }) {
+  useI18n();
   return (
     <div role="alert">
       <EmptyState
         icon={CircleAlert}
-        title="Не удалось загрузить"
-        text="Проверьте соединение и попробуйте ещё раз."
+        title={t("Не удалось загрузить")}
+        text={t("Проверьте соединение и попробуйте ещё раз.")}
         action={
           <Button variant="secondary" onClick={onRetry}>
-            Повторить
+            {t("Повторить")}
           </Button>
         }
       />
@@ -59,10 +60,11 @@ interface QueryViewProps<T> {
 
 /** Renders exactly one of the four query states, so no screen forgets one. */
 export function QueryView<T>({ query, skeleton, isEmpty, empty, children }: QueryViewProps<T>) {
+  useI18n();
   if (query.isPending) {
     return (
       <div aria-busy="true">
-        <span className="sr-only">Загрузка…</span>
+        <span className="sr-only">{t("Загрузка…")}</span>
         {skeleton}
       </div>
     );

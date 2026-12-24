@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { t, useI18n } from "~/i18n/translate";
 
 import { cn } from "~/lib/cn";
 
@@ -21,6 +22,7 @@ export function RadioChips({
   onChange,
   className,
 }: RadioChipsProps) {
+  useI18n();
   const name = useId();
 
   return (
@@ -42,7 +44,7 @@ export function RadioChips({
               className="absolute inset-0 cursor-[inherit] opacity-0"
             />
             <span className={cn(option.disabled && "line-through")}>{option.label}</span>
-            {option.disabled ? <span className="sr-only">, недоступно</span> : null}
+            {option.disabled ? <span className="sr-only">{`, ${t("недоступно")}`}</span> : null}
           </label>
         ))}
       </div>

@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
-
 import { ConfirmSheet } from "~/components/lazy-sheet";
 import { type CartLine, hasVenueConflict } from "~/features/cart/cart";
+import { t, useI18n } from "~/i18n/translate";
 import { useCart } from "~/stores/cart";
 import { useToast } from "~/stores/toast";
 
@@ -14,14 +14,15 @@ export function useAddToCart(): {
   addToCart: (lines: CartLine[]) => void;
   confirmation: ReactNode;
 } {
+  useI18n();
   const [pending, setPending] = useState<CartLine[] | null>(null);
   const showToast = useToast((state) => state.show);
   const navigate = useNavigate();
 
   function add(lines: CartLine[]) {
     useCart.getState().add(lines);
-    showToast("Добавлено в корзину", {
-      label: "Открыть",
+    showToast(t("Добавлено в корзину"), {
+      label: t("Открыть"),
       onClick: () => void navigate("/cart", { viewTransition: true }),
     });
   }
@@ -44,9 +45,9 @@ export function useAddToCart(): {
             setPending(null);
           }
         }}
-        title="Начать новый заказ?"
-        description="В корзине уже есть блюда из другого заведения. Они будут удалены."
-        confirmLabel="Заменить"
+        title={t("Начать новый заказ?")}
+        description={t("В корзине уже есть блюда из другого заведения. Они будут удалены.")}
+        confirmLabel={t("Заменить")}
         onConfirm={() => add(pending)}
       />
     ) : null,

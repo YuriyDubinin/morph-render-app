@@ -1,4 +1,5 @@
 import type { GeoPoint } from "~/data/types";
+import { t, useI18n } from "~/i18n/translate";
 import { cn } from "~/lib/cn";
 
 interface MapViewProps {
@@ -6,6 +7,8 @@ interface MapViewProps {
   to?: GeoPoint;
   /** Where the car is on the route, 0 to 1. */
   carProgress?: number;
+  /** Accessible name. */
+  label?: string;
   className?: string;
 }
 
@@ -24,7 +27,8 @@ const streets = [120, 290, 455, 610, 790, 910];
  * Schematic stand-in for a real map. A map SDK can replace the inside of this
  * component: screens only pass coordinates and never touch the drawing.
  */
-export function MapView({ from, to, carProgress, className }: MapViewProps) {
+export function MapView({ from, to, carProgress, label, className }: MapViewProps) {
+  useI18n();
   const start = from && project(from);
   const end = to && project(to);
   // The route follows the street grid: first along, then across.
@@ -42,14 +46,17 @@ export function MapView({ from, to, carProgress, className }: MapViewProps) {
       : { x: corner.x, y: corner.y + Math.sign(end.y - corner.y) * (passed - first) };
   }
 
+  // A lone point is shown in the middle, otherwise a wide map could cut it off.
+  const origin = end && !start ? { x: end.x - SIZE / 2, y: end.y - SIZE / 2 } : { x: 0, y: 0 };
+
   const car = carProgress === undefined ? null : carPosition(carProgress);
 
   return (
     <svg
-      viewBox={`0 0 ${SIZE} ${SIZE}`}
+      viewBox={`${origin.x} ${origin.y} ${SIZE} ${SIZE}`}
       preserveAspectRatio="xMidYMid slice"
       role="img"
-      aria-label={start && end ? "Схема маршрута поездки" : "Схема города"}
+      aria-label={label ?? (start && end ? t("Схема маршрута поездки") : t("Схема города"))}
       className={cn("size-full bg-surface", className)}
     >
       <g className="stroke-canvas" strokeWidth="26">

@@ -1,8 +1,8 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Link } from "react-router";
-
 import { Button } from "~/components/button";
 import { EmptyState, ErrorState, Skeleton } from "~/components/states";
+import { t, useI18n } from "~/i18n/translate";
 import { Page } from "~/shell/page";
 
 interface EntityFallbackProps {
@@ -13,9 +13,10 @@ interface EntityFallbackProps {
 
 /** Shown while a detail page has no entity: loading, failed or unknown id. */
 export function EntityFallback({ query, backTo, notFoundTitle }: EntityFallbackProps) {
+  useI18n();
   if (query.isPending) {
     return (
-      <Page title="Загрузка…" backTo={backTo}>
+      <Page title={t("Загрузка…")} backTo={backTo}>
         <Skeleton className="aspect-video max-h-80 w-full" />
         <Skeleton className="h-40" />
       </Page>
@@ -24,7 +25,7 @@ export function EntityFallback({ query, backTo, notFoundTitle }: EntityFallbackP
 
   if (query.isError) {
     return (
-      <Page title="Ошибка" backTo={backTo}>
+      <Page title={t("Ошибка")} backTo={backTo}>
         <ErrorState onRetry={() => void query.refetch()} />
       </Page>
     );
@@ -33,12 +34,12 @@ export function EntityFallback({ query, backTo, notFoundTitle }: EntityFallbackP
   return (
     <Page title={notFoundTitle} backTo={backTo}>
       <EmptyState
-        title="Здесь ничего нет"
-        text="Возможно, ссылка устарела."
+        title={t("Здесь ничего нет")}
+        text={t("Возможно, ссылка устарела.")}
         action={
           <Button asChild variant="secondary">
             <Link to={backTo} viewTransition>
-              Вернуться в раздел
+              {t("Вернуться в раздел")}
             </Link>
           </Button>
         }

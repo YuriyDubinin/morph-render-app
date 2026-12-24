@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!build", "!.react-router", "!package-lock.json"]
+    "includes": ["**", "!build", "!.react-router", "!package-lock.json", "!app/mocks/images.json"]
   },
   "formatter": {
     "enabled": true,

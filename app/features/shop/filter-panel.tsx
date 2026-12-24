@@ -2,6 +2,7 @@ import { OptionRow } from "~/components/option-row";
 import { RadioChips } from "~/components/radio-chips";
 import type { Store } from "~/data/types";
 import type { ProductFilters } from "~/features/shop/filters";
+import { localize, t, useI18n } from "~/i18n/translate";
 
 const ANY = "any";
 const priceOptions = [
@@ -23,24 +24,25 @@ interface FilterPanelProps {
 }
 
 export function FilterPanel({ filters, stores, onChange }: FilterPanelProps) {
+  useI18n();
   const orNull = (value: string) => (value === ANY ? null : value);
 
   return (
     <div className="flex flex-col gap-6">
       <RadioChips
-        label="Цена"
-        options={priceOptions}
+        label={t("Цена")}
+        options={localize(priceOptions)}
         value={filters.maxPrice?.toString() ?? ANY}
         onChange={(value) => onChange({ max: orNull(value) })}
       />
       <RadioChips
-        label="Рейтинг"
-        options={ratingOptions}
+        label={t("Рейтинг")}
+        options={localize(ratingOptions)}
         value={filters.minRating?.toString() ?? ANY}
         onChange={(value) => onChange({ rating: orNull(value) })}
       />
       <fieldset>
-        <legend className="font-semibold">Магазины</legend>
+        <legend className="font-semibold">{t("Магазины")}</legend>
         {stores.map((store) => (
           <OptionRow
             key={store.id}
@@ -64,7 +66,7 @@ export function FilterPanel({ filters, stores, onChange }: FilterPanelProps) {
         checked={filters.inStock}
         onChange={(event) => onChange({ stock: event.target.checked ? "1" : null })}
       >
-        Только в наличии
+        {t("Только в наличии")}
       </OptionRow>
     </div>
   );

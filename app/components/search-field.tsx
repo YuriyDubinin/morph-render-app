@@ -1,7 +1,7 @@
 import { Search, X } from "lucide-react";
 import { useId, useRef } from "react";
-
 import { IconButton } from "~/components/icon-button";
+import { t, useI18n } from "~/i18n/translate";
 import { cn } from "~/lib/cn";
 
 interface SearchFieldProps {
@@ -13,6 +13,7 @@ interface SearchFieldProps {
 }
 
 export function SearchField({ label, value, onChange, placeholder, className }: SearchFieldProps) {
+  useI18n();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -40,7 +41,7 @@ export function SearchField({ label, value, onChange, placeholder, className }: 
       />
       {value ? (
         <IconButton
-          label="Очистить"
+          label={t("Очистить")}
           icon={<X />}
           onClick={() => {
             onChange("");

@@ -1,15 +1,7 @@
-import type {
-  Address,
-  Conversation,
-  Dish,
-  Option,
-  Order,
-  Product,
-  Review,
-  Venue,
-} from "~/data/types";
+import type { Address, Conversation, Dish, Option, Order, Product, Venue } from "~/data/types";
 import { type CartLine, dishLine, linesPrice, productLine } from "~/features/cart/cart";
 import { menuOf, venues } from "~/mocks/food";
+import { photo } from "~/mocks/photo";
 import { products, stores } from "~/mocks/shop";
 
 export const addresses: Address[] = [
@@ -41,12 +33,6 @@ export const paymentMethods: Option[] = [
   { id: "cash", name: "Наличные при получении" },
 ];
 
-export const reviews: Review[] = [
-  { id: "r1", author: "Анна", rating: 5, text: "Всё понравилось, обращусь ещё раз." },
-  { id: "r2", author: "Игорь", rating: 4, text: "Хорошо, но пришлось немного подождать." },
-  { id: "r3", author: "Ольга", rating: 5, text: "Полностью соответствует описанию." },
-];
-
 function venueLines(venue: Venue, dishes: (Dish | undefined)[]): CartLine[] {
   return dishes.flatMap((dish) =>
     dish ? [dishLine(venue, dish, { size: dish.sizes[0], extras: [], note: "", quantity: 1 })] : [],
@@ -67,6 +53,7 @@ function itemsOf(lines: CartLine[]): Order["items"] {
     details: line.details,
     quantity: line.quantity,
     price: line.unitPrice * line.quantity,
+    photo: line.photo,
   }));
 }
 
@@ -149,7 +136,14 @@ export function buildOrders(): Order[] {
       step: 3,
       createdAt: hoursAgo(170),
       items: [
-        { id: "s1", title: "Поддерживающая уборка", details: "", quantity: 1, price: 2400_00 },
+        {
+          id: "s1",
+          title: "Поддерживающая уборка",
+          details: "",
+          quantity: 1,
+          price: 2400_00,
+          photo: photo("provider-clean-wave"),
+        },
       ],
       total: 2400_00,
       repeatHref: "/services/clean-wave",
@@ -158,6 +152,29 @@ export function buildOrders(): Order[] {
     {
       ...common,
       id: "1001",
+      kind: "stays",
+      title: "Дом на набережной",
+      state: "completed",
+      step: 3,
+      createdAt: hoursAgo(320),
+      items: [
+        {
+          id: "room-1",
+          title: "Стандарт",
+          details: "2 ночи, 2 гостя",
+          quantity: 1,
+          price: 9800_00,
+          photo: photo("stay-embankment-house"),
+        },
+      ],
+      total: 9800_00,
+      address: "Центр города, 5 минут до метро",
+      repeatHref: "/stays/embankment-house",
+      lines: [],
+    },
+    {
+      ...common,
+      id: "1000",
       kind: "shop",
       title: "Домашняя полка",
       state: "cancelled",

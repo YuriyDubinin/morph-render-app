@@ -1,11 +1,11 @@
 import { ShoppingBag, Truck } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-
 import { QueryCarousel } from "~/blocks/query-list";
 import { Button } from "~/components/button";
 import { FavoriteButton } from "~/components/favorite-button";
-import { Placeholder } from "~/components/placeholder";
+import { Gallery } from "~/components/gallery";
+import { Picture } from "~/components/picture";
 import { Price } from "~/components/price";
 import { QuantityStepper } from "~/components/quantity-stepper";
 import { RadioChips } from "~/components/radio-chips";
@@ -18,6 +18,7 @@ import { productLine } from "~/features/cart/cart";
 import { useAddToCart } from "~/features/cart/use-add-to-cart";
 import { ProductCard } from "~/features/shop/product-card";
 import { StoreRow } from "~/features/shop/store-row";
+import { t, useI18n } from "~/i18n/translate";
 import { formatPrice } from "~/lib/format";
 import { coverStyle } from "~/motion/use-morph";
 import { EntityFallback } from "~/shell/entity-fallback";
@@ -26,30 +27,30 @@ import { useCart } from "~/stores/cart";
 
 import type { Route } from "./+types/product";
 
-const PHOTOS = [1, 2, 3, 4];
-
 export default function ProductPage({ params }: Route.ComponentProps) {
+  useI18n();
   const product = useProduct(params.productId);
 
   return product.data ? (
     <ProductView key={product.data.id} product={product.data} />
   ) : (
-    <EntityFallback query={product} backTo="/shop" notFoundTitle="Товар не найден" />
+    <EntityFallback query={product} backTo="/shop" notFoundTitle={t("Товар не найден")} />
   );
 }
 
 function ProductView({ product }: { product: Product }) {
+  useI18n();
   const store = useStore(product.storeId).data;
   const similar = useProducts((list) =>
     list.filter((item) => item.categoryId === product.categoryId && item.id !== product.id),
   );
-  const [photo, setPhoto] = useState(1);
   const [variantId, setVariantId] = useState(
     product.variants.find((variant) => variant.available)?.id ?? null,
   );
   const [quantity, setQuantity] = useState(1);
   const { addToCart } = useAddToCart();
   const navigate = useNavigate();
+  const [cover, ...otherPhotos] = product.photos;
   const canBuy = product.inStock && store;
 
   function currentLine(seller: Store) {
@@ -71,15 +72,15 @@ function ProductView({ product }: { product: Product }) {
         className="flex-1 px-3"
         onClick={() => addToCart([currentLine(store)])}
       >
-        В корзину
+        {t("В корзину")}
       </Button>
       <Button className="flex-1 px-3" onClick={() => buyNow(store)}>
-        Купить сейчас
+        {t("Купить сейчас")}
       </Button>
     </>
   ) : (
     <Button disabled className="flex-1">
-      {product.inStock ? "Загрузка…" : "Нет в наличии"}
+      {product.inStock ? t("Загрузка…") : t("Нет в наличии")}
     </Button>
   );
 
@@ -91,33 +92,26 @@ function ProductView({ product }: { product: Product }) {
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-10">
         <div>
-          <div className="relative">
-            <Placeholder
-              icon={ShoppingBag}
-              tone="shop"
-              ratio="square"
-              className="rounded-2xl lg:aspect-4/3"
-              style={coverStyle(`product-${product.id}`)}
-            />
-            <span className="absolute right-3 bottom-3 rounded-full bg-canvas px-3 py-1 text-sm">
-              Фото {photo} из {PHOTOS.length}
-            </span>
-          </div>
-          <ul className="mt-3 flex gap-2">
-            {PHOTOS.map((number) => (
-              <li key={number}>
-                <button
-                  type="button"
-                  aria-label={`Показать фото ${number}`}
-                  aria-pressed={number === photo}
-                  onClick={() => setPhoto(number)}
-                  className="block w-16 rounded-xl border-2 border-transparent aria-pressed:border-accent"
-                >
-                  <Placeholder icon={ShoppingBag} tone="shop" ratio="square" />
-                </button>
-              </li>
-            ))}
-          </ul>
+          <Picture
+            photo={cover}
+            icon={ShoppingBag}
+            tone="shop"
+            ratio="square"
+            sizes="(min-width: 64rem) 50rem, 100vw"
+            priority
+            className="rounded-2xl lg:aspect-4/3"
+            style={coverStyle(`product-${product.id}`)}
+          />
+          {otherPhotos.length > 0 ? (
+            <div className="mt-3">
+              <Gallery
+                title={product.name}
+                photos={product.photos}
+                icon={ShoppingBag}
+                tone="shop"
+              />
+            </div>
+          ) : null}
         </div>
         <div className="flex flex-col gap-5 self-start lg:sticky lg:top-[calc(var(--bar)+1.5rem)] lg:rounded-2xl lg:border lg:border-border lg:p-6">
           {/* The bar shows the title in one line; here phones get the full text. */}
@@ -126,7 +120,7 @@ function ProductView({ product }: { product: Product }) {
           <Rating value={product.rating} reviews={product.reviews} />
           {product.variants.length > 0 ? (
             <RadioChips
-              label="Вариант"
+              label={t("Вариант")}
               options={product.variants.map((variant) => ({
                 value: variant.id,
                 label: variant.name,
@@ -137,15 +131,18 @@ function ProductView({ product }: { product: Product }) {
             />
           ) : null}
           <div className="flex items-center gap-3">
-            <span className="font-semibold">Количество</span>
+            <span className="font-semibold">{t("Количество")}</span>
             <QuantityStepper label={product.name} value={quantity} onChange={setQuantity} />
           </div>
           {store ? (
             <p className="flex gap-3 text-sm">
               <Truck aria-hidden="true" className="size-5 shrink-0 text-muted" />
               <span>
-                Доставка {formatPrice(store.deliveryFee)}, бесплатно от{" "}
-                {formatPrice(store.freeDeliveryFrom)}
+                {t(
+                  "Доставка {0}, бесплатно от {1}",
+                  formatPrice(store.deliveryFee),
+                  formatPrice(store.freeDeliveryFrom),
+                )}
               </span>
             </p>
           ) : null}
@@ -153,12 +150,20 @@ function ProductView({ product }: { product: Product }) {
         </div>
       </div>
       {store ? <StoreRow store={store} /> : null}
-      <Section title="Описание">
-        <p className="max-w-prose text-muted">{product.description}</p>
+      <Section title={t("Описание")}>
+        <p className="max-w-prose">{product.description}</p>
+        <dl className="mt-4 max-w-2xl divide-y divide-border">
+          {product.specs.map((spec) => (
+            <div key={spec.name} className="flex justify-between gap-4 py-3">
+              <dt className="text-muted">{spec.name}</dt>
+              <dd className="text-right font-medium">{spec.value}</dd>
+            </div>
+          ))}
+        </dl>
       </Section>
-      <ReviewList />
+      <ReviewList topic="product" />
       <QueryCarousel
-        title="Похожие товары"
+        title={t("Похожие товары")}
         query={similar}
         itemClass="w-40 lg:w-52"
         skeletonRatio="aspect-square"

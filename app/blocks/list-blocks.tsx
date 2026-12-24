@@ -1,5 +1,4 @@
-import { useState } from "react";
-
+import { lazy, useState } from "react";
 import { QueryCarousel } from "~/blocks/query-list";
 import type { Block } from "~/blocks/types";
 import { Button } from "~/components/button";
@@ -7,14 +6,29 @@ import { CardGrid, CardGridSkeleton } from "~/components/card-grid";
 import { ChipGroup } from "~/components/chip-group";
 import { Section } from "~/components/section";
 import { EmptyState, QueryView } from "~/components/states";
-import { useProducts, useProviders, useStores, useVenues } from "~/data/queries";
+import {
+  useDishes,
+  useProducts,
+  useProviders,
+  useStays,
+  useStores,
+  useVenues,
+} from "~/data/queries";
 import type { Product } from "~/data/types";
+import { DishCard } from "~/features/food/dish-card";
 import { filterVenues, quickFilters } from "~/features/food/filters";
 import { VenueCard } from "~/features/food/venue-card";
 import { ProviderCard } from "~/features/services/provider-card";
 import { ProductCard } from "~/features/shop/product-card";
 import { StoreRow } from "~/features/shop/store-row";
+import { StayCard } from "~/features/stays/stay-card";
+import { localize, t, useI18n } from "~/i18n/translate";
 import { useUrlState } from "~/lib/use-url-state";
+
+/** The hotel screen has its own form and filters: other screens should not wait for them. */
+const FilteredStays = lazy(async () => ({
+  default: (await import("~/blocks/stay-blocks")).FilteredStaysBlock,
+}));
 
 export function VenueListBlock({ block }: { block: Block<"venue-list"> }) {
   return block.variant === "carousel" ? (
@@ -38,6 +52,7 @@ function VenueCarousel({ block }: { block: Block<"venue-list"> }) {
 }
 
 function FilteredVenues({ block }: { block: Block<"venue-list"> }) {
+  useI18n();
   const venues = useVenues();
   const { params, set } = useUrlState();
   const quick = params.get("filters")?.split(",") ?? [];
@@ -45,8 +60,8 @@ function FilteredVenues({ block }: { block: Block<"venue-list"> }) {
   return (
     <Section title={block.props.title}>
       <ChipGroup
-        label="Быстрые фильтры"
-        options={quickFilters}
+        label={t("Быстрые фильтры")}
+        options={localize(quickFilters)}
         value={quick}
         onChange={(value) => set({ filters: value.join(",") })}
         multiple
@@ -63,11 +78,11 @@ function FilteredVenues({ block }: { block: Block<"venue-list"> }) {
             </CardGrid>
           ) : (
             <EmptyState
-              title="Ничего не подошло"
-              text="Попробуйте убрать часть фильтров."
+              title={t("Ничего не подошло")}
+              text={t("Попробуйте убрать часть фильтров.")}
               action={
                 <Button variant="secondary" onClick={() => set({ filters: null, cuisine: null })}>
-                  Сбросить фильтры
+                  {t("Сбросить фильтры")}
                 </Button>
               }
             />
@@ -88,9 +103,10 @@ function selectProducts(
     case "deals":
       return products.filter((product) => product.oldPrice !== undefined);
     case "top-rated":
-      return products.filter((product) => product.rating >= TOP_RATING);
-    case "all":
-      return products;
+      // Deals have their own block, so they are not repeated here.
+      return products.filter((product) => product.rating >= TOP_RATING && !product.oldPrice);
+    case "full-price":
+      return products.filter((product) => product.oldPrice === undefined);
   }
 }
 
@@ -119,6 +135,7 @@ function ProductCarousel({ block }: { block: Block<"product-list"> }) {
 }
 
 function ProductGrid({ block }: { block: Block<"product-list"> }) {
+  useI18n();
   const { title, source, pageSize } = block.props;
   const products = useProducts((list) => selectProducts(list, source));
   const [visible, setVisible] = useState(pageSize);
@@ -139,7 +156,7 @@ function ProductGrid({ block }: { block: Block<"product-list"> }) {
                 className="mt-6 w-full"
                 onClick={() => setVisible((value) => value + pageSize)}
               >
-                Показать ещё
+                {t("Показать ещё")}
               </Button>
             ) : null}
           </>
@@ -157,12 +174,18 @@ export function ProviderListBlock({ block }: { block: Block<"provider-list"> }) 
   );
 }
 
+const POPULAR_LIMIT = 5;
+
 function ProviderCarousel({ block }: { block: Block<"provider-list"> }) {
+  const providers = useProviders((list) =>
+    [...list].sort((a, b) => b.reviews - a.reviews).slice(0, POPULAR_LIMIT),
+  );
+
   return (
     <QueryCarousel
       title={block.props.title}
       moreHref={block.props.moreHref}
-      query={useProviders()}
+      query={providers}
       itemClass="w-48 lg:w-60"
     >
       {(provider) => <ProviderCard provider={provider} />}
@@ -171,6 +194,7 @@ function ProviderCarousel({ block }: { block: Block<"provider-list"> }) {
 }
 
 function FilteredProviders({ block }: { block: Block<"provider-list"> }) {
+  useI18n();
   const providers = useProviders();
   const { params, set } = useUrlState();
   const category = params.get("category");
@@ -188,10 +212,10 @@ function FilteredProviders({ block }: { block: Block<"provider-list"> }) {
             </CardGrid>
           ) : (
             <EmptyState
-              title="Таких мастеров пока нет"
+              title={t("Таких мастеров пока нет")}
               action={
                 <Button variant="secondary" onClick={() => set({ category: null })}>
-                  Показать всех
+                  {t("Показать всех")}
                 </Button>
               }
             />
@@ -199,6 +223,38 @@ function FilteredProviders({ block }: { block: Block<"provider-list"> }) {
         }}
       </QueryView>
     </Section>
+  );
+}
+
+export function DishListBlock({ block }: { block: Block<"dish-list"> }) {
+  const { title, venueId, moreHref } = block.props;
+  const dishes = useDishes((list) => list.filter((item) => item.venueId === venueId));
+
+  return (
+    <QueryCarousel title={title} moreHref={moreHref} query={dishes} itemClass="w-52 lg:w-72">
+      {(item) => <DishCard item={item} />}
+    </QueryCarousel>
+  );
+}
+
+export function StayListBlock({ block }: { block: Block<"stay-list"> }) {
+  return block.variant === "carousel" ? (
+    <StayCarousel block={block} />
+  ) : (
+    <FilteredStays block={block} />
+  );
+}
+
+function StayCarousel({ block }: { block: Block<"stay-list"> }) {
+  return (
+    <QueryCarousel
+      title={block.props.title}
+      moreHref={block.props.moreHref}
+      query={useStays()}
+      itemClass="w-60 lg:w-72"
+    >
+      {(stay) => <StayCard stay={stay} />}
+    </QueryCarousel>
   );
 }
 

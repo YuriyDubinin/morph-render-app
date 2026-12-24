@@ -1,6 +1,6 @@
 import { create } from "zustand";
-
 import { addLines, type CartLine, promoPercent, setQuantity } from "~/features/cart/cart";
+import { localize, toSource, useI18n } from "~/i18n/translate";
 
 /*
  * Stores live at module level. That is safe for future SSR as long as they are
@@ -25,7 +25,7 @@ interface CartState {
 export const useCart = create<CartState>()((set) => ({
   lines: [],
   promoCode: "",
-  add: (lines) => set((state) => ({ lines: addLines(state.lines, lines) })),
+  add: (lines) => set((state) => ({ lines: addLines(state.lines, toSource(lines)) })),
   setQuantity: (key, quantity) =>
     set((state) => ({ lines: setQuantity(state.lines, key, quantity) })),
   setSelected: (key, selected) =>
@@ -45,3 +45,9 @@ export const useCart = create<CartState>()((set) => ({
     return isValid;
   },
 }));
+
+/** Lines in the current language. The store itself keeps the source text. */
+export function useCartLines(): CartLine[] {
+  useI18n();
+  return localize(useCart((state) => state.lines));
+}
