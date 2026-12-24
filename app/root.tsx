@@ -8,6 +8,8 @@ import {
   ScrollRestoration,
 } from "react-router";
 
+import { MotionProvider } from "~/motion/motion-provider";
+
 import type { Route } from "./+types/root";
 import "./app.css";
 
@@ -36,7 +38,11 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  return (
+    <MotionProvider>
+      <Outlet />
+    </MotionProvider>
+  );
 }
 
 export function HydrateFallback() {

@@ -61,3 +61,21 @@
     outline-offset: 2px;
   }
 }
+
+/*
+ * Page transitions. Opt in per navigation with <Link viewTransition>.
+ * Browsers without the View Transitions API simply navigate instantly.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
