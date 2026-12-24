@@ -23,7 +23,15 @@ function textsOf(value: unknown): string[] {
 /** Russian literals of the interface: everything in quotes outside of comments and tests. */
 function interfaceTexts(): string[] {
   const files = import.meta.glob(
-    ["/app/**/*.{ts,tsx}", "!/app/**/*.test.*", "!/app/mocks/**", "!/app/i18n/**"],
+    [
+      "/app/**/*.{ts,tsx}",
+      "!/app/**/*.test.*",
+      "!/app/mocks/**",
+      "!/app/i18n/**",
+      // Words the app listens to, not the ones it says.
+      "!/app/lib/search/**",
+      "!/app/lib/yuka-agent/**",
+    ],
     { query: "?raw", import: "default", eager: true },
   ) as Record<string, string>;
   return Object.values(files)

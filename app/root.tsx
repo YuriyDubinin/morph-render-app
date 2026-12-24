@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import {
   isRouteErrorResponse,
   Links,
+  type Location,
   Meta,
   Outlet,
   Scripts,
@@ -18,6 +19,11 @@ export const links: Route.LinksFunction = () => [
   { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
 ];
 
+/** An assembled screen keeps its scroll position whichever way the user returns to it. */
+function scrollKey({ pathname, key }: Location): string {
+  return pathname.startsWith("/live/") ? pathname : key;
+}
+
 export function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="ru">
@@ -31,7 +37,7 @@ export function Layout({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
-        <ScrollRestoration />
+        <ScrollRestoration getKey={scrollKey} />
         <Scripts />
       </body>
     </html>

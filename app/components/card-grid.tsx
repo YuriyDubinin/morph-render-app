@@ -2,7 +2,8 @@ import { Children, type ReactNode } from "react";
 
 import { CardSkeleton } from "~/components/card";
 
-const GRID_CLASS = "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-4";
+export const GRID_CLASS =
+  "grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-4";
 
 export function CardGrid({ children }: { children: ReactNode }) {
   // Children.map keeps the keys of the cards.

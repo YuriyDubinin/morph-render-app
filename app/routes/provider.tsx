@@ -1,6 +1,6 @@
 import { Check, Clock, MapPin, Wrench } from "lucide-react";
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { FavoriteButton } from "~/components/favorite-button";
 import { Gallery } from "~/components/gallery";
 import { Picture } from "~/components/picture";
@@ -10,7 +10,12 @@ import { Section } from "~/components/section";
 import { QueryView, Skeleton } from "~/components/states";
 import { useAddress, useCreateOrder, useProvider, useSchedule } from "~/data/queries";
 import type { ServiceProvider } from "~/data/types";
-import { type Booking, BookingForm, bookingTotals } from "~/features/services/booking";
+import {
+  type Booking,
+  BookingForm,
+  bookingTotals,
+  type PreparedBooking,
+} from "~/features/services/booking";
 import { GlazingCalculator } from "~/features/services/glazing-calculator";
 import { dayToken, t, useI18n } from "~/i18n/translate";
 import { coverStyle } from "~/motion/use-morph";
@@ -39,6 +44,8 @@ function ProviderView({ provider }: { provider: ServiceProvider }) {
   const createOrder = useCreateOrder();
   const showToast = useToast((state) => state.show);
   const navigate = useNavigate();
+
+  const prepared = (useLocation().state as { booking?: PreparedBooking } | null)?.booking;
 
   const [estimate, setEstimate] = useState("");
   const bookingRef = useRef<HTMLDivElement>(null);
@@ -156,6 +163,7 @@ function ProviderView({ provider }: { provider: ServiceProvider }) {
                   services={provider.services}
                   extras={provider.extras}
                   schedule={days}
+                  initial={prepared}
                   isPending={createOrder.isPending}
                   onBook={book}
                 />

@@ -1,4 +1,5 @@
 import {
+  type QueryClient,
   queryOptions,
   type UseQueryOptions,
   type UseQueryResult,
@@ -9,6 +10,7 @@ import {
 
 import type { MenuItem, NewOrder, Order, Product, ServiceProvider } from "~/data/types";
 import { localize, toSource, useI18n } from "~/i18n/translate";
+import type { Catalog } from "~/lib/search/catalog";
 
 /*
  * The only module that knows where data comes from. To connect a real backend,
@@ -76,6 +78,49 @@ const conversations = queryOptions({
   queryKey: ["conversations"],
   queryFn: async () => (await server()).getConversations(),
 });
+
+/** Source texts of everything that can be searched, from the cache where possible. */
+export async function loadCatalog(client: QueryClient): Promise<Catalog> {
+  const [
+    venueList,
+    cuisineList,
+    dishList,
+    productList,
+    categoryList,
+    storeList,
+    providerList,
+    serviceCategoryList,
+    stayList,
+    placeList,
+    addressList,
+  ] = await Promise.all([
+    client.ensureQueryData(venues),
+    client.ensureQueryData(cuisines),
+    client.ensureQueryData(dishes),
+    client.ensureQueryData(products),
+    client.ensureQueryData(categories),
+    client.ensureQueryData(stores),
+    client.ensureQueryData(providers),
+    client.ensureQueryData(serviceCategories),
+    client.ensureQueryData(stays),
+    client.ensureQueryData(places),
+    client.ensureQueryData(addresses),
+  ]);
+
+  return {
+    venues: venueList,
+    cuisines: cuisineList,
+    dishes: dishList,
+    products: productList,
+    categories: categoryList,
+    stores: storeList,
+    providers: providerList,
+    serviceCategories: serviceCategoryList,
+    stays: stayList,
+    places: placeList,
+    addresses: addressList,
+  };
+}
 
 type TextQuery<T> = UseQueryOptions<T, Error, T, string[]>;
 

@@ -87,6 +87,7 @@ function MessageForm({ conversationId }: { conversationId: string }) {
 
   return (
     <form
+      data-bottom-bar="edge"
       className="sticky bottom-0 -mx-4 flex items-center gap-2 border-t border-border bg-canvas px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:static lg:m-0 lg:border-0 lg:p-0"
       onSubmit={(event) => {
         event.preventDefault();

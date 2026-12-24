@@ -1,15 +1,17 @@
 import * as m from "motion/react-m";
 import { useEffect, useReducer, useState } from "react";
+import { useLocation } from "react-router";
 import { ConfirmSheet } from "~/components/sheet";
 import { useAddress, useCreateOrder, usePaymentMethods } from "~/data/queries";
 import type { NewOrder } from "~/data/types";
 import { ORDER_STEPS } from "~/data/verticals";
 import { MapView } from "~/features/taxi/map-view";
 import {
-  initialRide,
+  type PreparedRide,
   type RideAction,
   type RideState,
   rideReducer,
+  startRide,
   type Trip,
 } from "~/features/taxi/ride";
 import {
@@ -45,7 +47,8 @@ function routeOf(state: RideState) {
 
 export default function Taxi() {
   useI18n();
-  const [ride, dispatchRide] = useReducer(rideReducer, initialRide);
+  const prepared = (useLocation().state as { ride?: PreparedRide } | null)?.ride;
+  const [ride, dispatchRide] = useReducer(rideReducer, prepared, startRide);
   // The ride keeps the source text, so it follows the language in the middle of a trip.
   const state = localize(ride);
   const dispatch = (action: RideAction) => dispatchRide(toSource(action));
@@ -93,6 +96,7 @@ export default function Taxi() {
         className="absolute top-[calc(0.75rem+env(safe-area-inset-top))] left-4 z-10 ml-0 bg-canvas shadow-md lg:hidden"
       />
       <section
+        data-bottom-bar="sheet"
         aria-labelledby="taxi-title"
         className="absolute inset-x-0 bottom-0 max-h-[75%] min-h-[42%] overflow-y-auto rounded-t-2xl border-t border-border bg-canvas px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:static lg:max-h-none lg:w-[26rem] lg:rounded-none lg:border-t-0 lg:border-r lg:p-8"
       >
@@ -101,7 +105,12 @@ export default function Taxi() {
         </h1>
         <MotionProvider>
           <m.div key={state.step} initial={{ y: 16 }} animate={{ y: 0 }}>
-            <Step state={state} dispatch={dispatch} onCancel={cancel} />
+            <Step
+              state={state}
+              optionId={prepared?.optionId}
+              dispatch={dispatch}
+              onCancel={cancel}
+            />
           </m.div>
         </MotionProvider>
       </section>
@@ -137,11 +146,12 @@ function MovingMap(route: NonNullable<ReturnType<typeof routeOf>>) {
 
 interface StepProps {
   state: RideState;
+  optionId: string | undefined;
   dispatch: (action: RideAction) => void;
   onCancel: () => void;
 }
 
-function Step({ state, dispatch, onCancel }: StepProps) {
+function Step({ state, optionId, dispatch, onCancel }: StepProps) {
   switch (state.step) {
     case "destination":
       return (
@@ -154,6 +164,7 @@ function Step({ state, dispatch, onCancel }: StepProps) {
         <OptionsStep
           from={state.from}
           to={state.to}
+          initialOptionId={optionId}
           onChangeDestination={() => dispatch({ type: "changeDestination" })}
           onOrder={(option) => dispatch({ type: "order", option })}
         />

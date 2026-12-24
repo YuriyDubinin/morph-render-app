@@ -1,6 +1,6 @@
 import { BedDouble, MapPin } from "lucide-react";
 import { useId, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { Button } from "~/components/button";
 import { FavoriteButton } from "~/components/favorite-button";
 import { Gallery } from "~/components/gallery";
@@ -42,7 +42,9 @@ export default function StayPage({ params }: Route.ComponentProps) {
 function StayView({ stay }: { stay: Stay }) {
   useI18n();
   const { trip, today } = useTrip();
-  const [roomId, setRoomId] = useState<string | null>(null);
+  // The room may be already chosen on the live screen.
+  const prepared = (useLocation().state as { roomId?: string } | null)?.roomId;
+  const [roomId, setRoomId] = useState<string | null>(prepared ?? null);
   const createOrder = useCreateOrder();
   const showToast = useToast((state) => state.show);
   const navigate = useNavigate();

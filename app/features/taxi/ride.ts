@@ -27,6 +27,17 @@ export type RideAction =
 
 export const initialRide: RideState = { step: "destination" };
 
+/** A ride prepared on another screen. It travels in the history state, not in the URL. */
+export interface PreparedRide {
+  from: Address;
+  to: Address;
+  optionId: string;
+}
+
+export function startRide(prepared: PreparedRide | undefined): RideState {
+  return prepared ? { step: "options", from: prepared.from, to: prepared.to } : initialRide;
+}
+
 /** Actions that make no sense in the current step leave the state untouched. */
 export function rideReducer(state: RideState, action: RideAction): RideState {
   switch (action.type) {

@@ -16,7 +16,8 @@ import {
   StoreListBlock,
   VenueListBlock,
 } from "~/blocks/list-blocks";
-import type { Block, BlockType, ScreenLayout } from "~/blocks/types";
+import type { Block, BlockType } from "~/blocks/types";
+import { findBlockProblem } from "~/blocks/validate";
 import { t, useI18n } from "~/i18n/translate";
 
 /**
@@ -26,6 +27,10 @@ import { t, useI18n } from "~/i18n/translate";
 const TripFormBlock = lazy(async () => ({
   default: (await import("~/blocks/stay-blocks")).TripFormBlock,
 }));
+
+/** Only the live screen has these, so other screens do not load them. */
+const live = <T extends keyof typeof import("~/blocks/live")>(name: T) =>
+  lazy(async () => ({ default: (await import("~/blocks/live"))[name] }));
 
 /** A missing entry is a type error, so a new block type cannot be forgotten here. */
 const registry: { [T in BlockType]: ComponentType<{ block: Block<T> }> } = {
@@ -43,6 +48,15 @@ const registry: { [T in BlockType]: ComponentType<{ block: Block<T> }> } = {
   "stay-list": StayListBlock,
   "trip-form": TripFormBlock,
   "store-list": StoreListBlock,
+  picks: live("PicksBlock"),
+  "best-match": live("BestMatchBlock"),
+  compare: live("CompareBlock"),
+  "menu-picks": live("MenuPicksBlock"),
+  booking: live("BookingBlock"),
+  "stay-offer": live("StayOfferBlock"),
+  ride: live("RideBlock"),
+  "cart-summary": live("CartSummaryBlock"),
+  shortcuts: live("ShortcutsBlock"),
 };
 
 function DevNotice({ children }: { children: ReactNode }) {
@@ -73,19 +87,25 @@ class BlockBoundary extends Component<
 
 function BlockView<T extends BlockType>({ block }: { block: Block<T> }) {
   useI18n();
-  // Layouts will come from outside, so the type is checked at runtime too.
-  if (!Object.hasOwn(registry, block.type)) {
-    return <DevNotice>{t("Неизвестный тип блока «{0}»", block.type)}</DevNotice>;
+  // Layouts can come from outside, so a description is checked at runtime too.
+  const problem = findBlockProblem(block);
+  if (problem) {
+    return <DevNotice>{problem}</DevNotice>;
   }
 
   const BlockComponent: ComponentType<{ block: Block<T> }> = registry[block.type];
   return <BlockComponent block={block} />;
 }
 
-export function BlockRenderer({ layout }: { layout: ScreenLayout }) {
-  return layout.blocks.map((block) => (
-    <BlockBoundary key={block.id} blockId={block.id}>
+/** One block with its protection, for screens that place the blocks themselves. */
+export function BlockItem({ block }: { block: Block }) {
+  return (
+    <BlockBoundary blockId={block.id}>
       <BlockView block={block} />
     </BlockBoundary>
-  ));
+  );
+}
+
+export function BlockRenderer({ layout }: { layout: { blocks: Block[] } }) {
+  return layout.blocks.map((block) => <BlockItem key={block.id} block={block} />);
 }

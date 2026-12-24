@@ -67,7 +67,55 @@ export interface BlockCatalog {
   };
   "trip-form": { variant: "default"; props: { title: string } };
   "store-list": { variant: "default"; props: { title: string } };
+
+  /* Blocks for screens assembled on request, see app/scene. */
+
+  /** Exactly these things in exactly this order, whatever they are. */
+  picks: { variant: "default"; props: { title: string; items: ItemRef[] } };
+  "best-match": {
+    variant: "default";
+    /** `serviceIds` are the services the price is about: a manicure, not the cheapest thing. */
+    props: { item: ItemRef; reasons: MatchReason[]; serviceIds?: string[] };
+  };
+  compare: { variant: "default"; props: { title: string; items: ItemRef[] } };
+  "menu-picks": { variant: "default"; props: { venueId: string; dishIds: string[] } };
+  booking: {
+    variant: "default";
+    /** No `serviceIds` means all of them. `date` is "YYYY-MM-DD". */
+    props: { providerId: string; serviceIds?: string[]; date?: string };
+  };
+  /** Dates and guests come from the state of the block, like on the hotel page. */
+  "stay-offer": { variant: "default"; props: { stayId: string } };
+  /** Without an address the block asks for one. */
+  ride: { variant: "default"; props: { addressId?: string; addressLine?: string } };
+  "cart-summary": { variant: "default"; props: Record<never, never> };
+  shortcuts: { variant: "default"; props: { screens: ShortcutId[] } };
 }
+
+export type ItemKind = "venue" | "dish" | "product" | "provider" | "stay";
+
+/** `id` of a dish is "venue:dish", as in `MenuItem`. */
+export interface ItemRef {
+  kind: ItemKind;
+  id: string;
+}
+
+export const MATCH_REASONS = ["words", "price", "rating", "time", "guests"] as const;
+export type MatchReason = (typeof MATCH_REASONS)[number];
+
+/** Screens that stay ordinary pages: a block can only lead there. */
+export const SHORTCUT_IDS = [
+  "catalog",
+  "cart",
+  "orders",
+  "messages",
+  "favorites",
+  "profile",
+  "addresses",
+  "payments",
+  "credits",
+] as const;
+export type ShortcutId = (typeof SHORTCUT_IDS)[number];
 
 export type BlockType = keyof BlockCatalog;
 

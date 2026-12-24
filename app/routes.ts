@@ -5,6 +5,7 @@ export default [
     index("routes/home.tsx"),
     route("catalog", "routes/catalog.tsx"),
     route("search", "routes/search.tsx"),
+    route("live/:sceneId?", "routes/live.tsx"),
 
     route("taxi", "routes/taxi.tsx"),
     route("food", "routes/food.tsx"),

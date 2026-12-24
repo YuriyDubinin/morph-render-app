@@ -1,5 +1,5 @@
 import { Car, MapPin, MessageCircle, Phone, Star, Users } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "~/components/button";
 import { IconButton } from "~/components/icon-button";
@@ -24,7 +24,7 @@ const demoDriver = {
 };
 
 /** The map is a drawing, so a typed address gets a fixed point in the city center. */
-function customAddress(line: string): Address {
+export function customAddress(line: string): Address {
   return { id: "custom", label: "Другой адрес", line, point: { lat: 0.55, lng: 0.5 } };
 }
 
@@ -110,17 +110,24 @@ function DestinationRow({ title, text, onClick }: DestinationRowProps) {
 interface OptionsStepProps {
   from: Address;
   to: Address;
+  initialOptionId?: string;
   onChangeDestination: () => void;
   onOrder: (option: RideOption) => void;
 }
 
-export function OptionsStep({ from, to, onChangeDestination, onOrder }: OptionsStepProps) {
+export function OptionsStep({
+  from,
+  to,
+  initialOptionId = "economy",
+  onChangeDestination,
+  onOrder,
+}: OptionsStepProps) {
   useI18n();
   const options = useRideOptions();
   const payments = usePaymentMethods();
   const paymentId = usePreferences((state) => state.paymentId);
   const setPayment = usePreferences((state) => state.setPayment);
-  const [optionId, setOptionId] = useState("economy");
+  const [optionId, setOptionId] = useState(initialOptionId);
   const selected = options.data?.find((option) => option.id === optionId);
 
   return (
@@ -139,35 +146,7 @@ export function OptionsStep({ from, to, onChangeDestination, onOrder }: OptionsS
         </button>
       </div>
       <QueryView query={options} skeleton={<Skeleton className="h-64" />}>
-        {(list) => (
-          <fieldset className="my-2">
-            <legend className="sr-only">{t("Тариф")}</legend>
-            {list.map((option) => (
-              <OptionRow
-                key={option.id}
-                type="radio"
-                name="ride-option"
-                checked={option.id === optionId}
-                onChange={() => setOptionId(option.id)}
-                trailing={
-                  <span className="font-semibold text-foreground">{formatPrice(option.price)}</span>
-                }
-              >
-                <span className="flex items-center gap-2 font-medium">
-                  {option.name}
-                  <span className="inline-flex items-center gap-1 text-sm font-normal text-muted">
-                    <Users aria-hidden="true" className="size-4" />
-                    <span className="sr-only">{t("Мест:")} </span>
-                    {option.seats}
-                  </span>
-                </span>
-                <span className="block text-sm text-muted">
-                  {t("{0} мин", option.eta)} · {option.description}
-                </span>
-              </OptionRow>
-            ))}
-          </fieldset>
-        )}
+        {(list) => <RideOptionList options={list} value={optionId} onChange={setOptionId} />}
       </QueryView>
       <label className="mb-3 flex items-center gap-3 text-sm">
         {t("Оплата")}
@@ -195,6 +174,47 @@ export function OptionsStep({ from, to, onChangeDestination, onOrder }: OptionsS
         {selected ? t("Заказать «{0}»", selected.name) : t("Выберите тариф")}
       </Button>
     </>
+  );
+}
+
+interface RideOptionListProps {
+  options: RideOption[];
+  value: string;
+  onChange: (id: string) => void;
+}
+
+export function RideOptionList({ options, value, onChange }: RideOptionListProps) {
+  useI18n();
+  const name = useId();
+
+  return (
+    <fieldset className="my-2">
+      <legend className="sr-only">{t("Тариф")}</legend>
+      {options.map((option) => (
+        <OptionRow
+          key={option.id}
+          type="radio"
+          name={name}
+          checked={option.id === value}
+          onChange={() => onChange(option.id)}
+          trailing={
+            <span className="font-semibold text-foreground">{formatPrice(option.price)}</span>
+          }
+        >
+          <span className="flex items-center gap-2 font-medium">
+            {option.name}
+            <span className="inline-flex items-center gap-1 text-sm font-normal text-muted">
+              <Users aria-hidden="true" className="size-4" />
+              <span className="sr-only">{t("Мест:")} </span>
+              {option.seats}
+            </span>
+          </span>
+          <span className="block text-sm text-muted">
+            {t("{0} мин", option.eta)} · {option.description}
+          </span>
+        </OptionRow>
+      ))}
+    </fieldset>
   );
 }
 

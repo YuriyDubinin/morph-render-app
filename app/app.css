@@ -76,6 +76,15 @@
   --animate-sheet-in: sheet-in 280ms cubic-bezier(0.22, 1, 0.36, 1);
   --animate-sheet-out: sheet-out 180ms ease-in;
 
+  --animate-message-in: message-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  @keyframes message-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem) scale(0.96);
+    }
+  }
+
   @keyframes fade-in {
     from {
       opacity: 0;
@@ -220,6 +229,261 @@
 
 .choice-card:has(:checked) .choice-sign {
   color: var(--accent);
+}
+
+/*
+ * Yuka: a glass sphere in the corner, the capsule around it and the chat that grows from it.
+ * The bars at the bottom of the screens announce themselves with [data-bottom-bar].
+ */
+.yuka-dock {
+  --dock-bottom: calc(1rem + env(safe-area-inset-bottom));
+
+  position: fixed;
+  right: calc(1rem + env(safe-area-inset-right));
+  bottom: var(--dock-bottom);
+  z-index: 35;
+  display: flex;
+  max-width: calc(100vw - 2rem);
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+@media (width < 64rem) {
+  html:has([data-bottom-bar="nav"]) .yuka-dock {
+    --dock-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
+
+  html:has([data-bottom-bar="edge"]) .yuka-dock {
+    --dock-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  }
+
+  html:has([data-bottom-bar="tall"]) .yuka-dock {
+    --dock-bottom: calc(7rem + env(safe-area-inset-bottom));
+  }
+
+  html:has([data-bottom-bar="above-nav"]) .yuka-dock {
+    --dock-bottom: calc(9.25rem + env(safe-area-inset-bottom));
+  }
+
+  /* The panel of the taxi screen takes the lower half, so the orb moves to the map. */
+  html:has([data-bottom-bar="sheet"]) .yuka-dock:not(:has(.yuka-chat)) {
+    top: calc(0.75rem + env(safe-area-inset-top));
+    bottom: auto;
+  }
+}
+
+@media (width < 48rem) {
+  .yuka-dock:has(.yuka-chat) {
+    right: 0.5rem;
+    bottom: calc(0.5rem + env(safe-area-inset-bottom));
+    left: 0.5rem;
+    max-width: none;
+    align-items: stretch;
+  }
+}
+
+.yuka-capsule {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  border-radius: 999px;
+}
+
+.yuka-capsule[data-wide] {
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.35);
+}
+
+.yuka-orb-button {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 0.25rem;
+}
+
+.yuka-chat {
+  display: flex;
+  width: 22.5rem;
+  max-width: 100%;
+  max-height: min(32rem, 70dvh);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 1.75rem;
+  background: var(--canvas);
+  box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.45);
+  transform-origin: calc(100% - 1.75rem) calc(100% - 1.75rem);
+}
+
+@media (width < 48rem) {
+  .yuka-chat {
+    width: 100%;
+    max-height: 60dvh;
+  }
+}
+
+.yuka-orb {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: radial-gradient(circle at 32% 26%, #c7d2fe, #6366f1 45%, #312e81 100%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.25),
+    inset 0 -6px 12px rgb(30 27 75 / 0.55),
+    0 8px 20px -8px rgb(67 56 202 / 0.7);
+}
+
+/* The highlight that makes it glass. */
+.yuka-orb::after {
+  position: absolute;
+  inset: 8% 22% 58% 16%;
+  border-radius: 999px;
+  background: linear-gradient(rgb(255 255 255 / 0.85), rgb(255 255 255 / 0));
+  content: "";
+  rotate: -18deg;
+}
+
+.yuka-orb-light {
+  position: absolute;
+  inset: 12% -12% -22% 18%;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgb(249 168 212 / 0.95), transparent 62%);
+  transform-origin: 32% 38%;
+}
+
+.yuka-orb-light-2 {
+  inset: 30% 30% -18% -22%;
+  background: radial-gradient(circle, rgb(103 232 249 / 0.9), transparent 62%);
+  transform-origin: 92% 20%;
+}
+
+.yuka-wave {
+  position: fixed;
+  z-index: 34;
+  /* Small and stretched by the animation: a layer larger than the screen is slow to draw. */
+  width: 60vmax;
+  height: 60vmax;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    transparent 42%,
+    rgb(165 180 252 / 0.28) 54%,
+    rgb(249 168 212 / 0.24) 60%,
+    rgb(103 232 249 / 0.2) 65%,
+    transparent 70%
+  );
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* The best match: light of its service behind the text. */
+.best-match {
+  --glow: #f59e0b;
+
+  background:
+    radial-gradient(
+      circle at 100% 100%,
+      color-mix(in oklab, var(--glow) 24%, transparent),
+      transparent 60%
+    ),
+    var(--surface);
+}
+
+.best-match[data-tone="food"] {
+  --glow: #f4633a;
+}
+
+.best-match[data-tone="shop"] {
+  --glow: #6366f1;
+}
+
+.best-match[data-tone="services"] {
+  --glow: #10b981;
+}
+
+.best-match[data-tone="stays"] {
+  --glow: #0ea5e9;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .yuka-orb-button {
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .yuka-orb-button:hover {
+    transform: scale(1.06);
+  }
+
+  .yuka-orb-button:active {
+    transform: scale(0.94);
+  }
+
+  .yuka-capsule,
+  .yuka-chat {
+    animation: yuka-grow 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .yuka-capsule {
+    transform-origin: calc(100% - 1.75rem) 50%;
+  }
+
+  .yuka-orb[data-state="listening"] .yuka-orb-light {
+    animation: yuka-turn 9s linear infinite;
+  }
+
+  .yuka-orb[data-state="thinking"] {
+    animation: yuka-squeeze 700ms ease-in-out infinite alternate;
+  }
+
+  .yuka-orb[data-state="thinking"] .yuka-orb-light {
+    animation: yuka-turn 900ms linear infinite;
+  }
+
+  .yuka-orb[data-state] .yuka-orb-light-2 {
+    animation-direction: reverse;
+  }
+
+  /* The previous screen steps back while the next one is being assembled. */
+  #content {
+    transition: opacity 260ms ease-out;
+  }
+
+  #content[data-thinking] {
+    opacity: 0.45;
+  }
+
+  /* Photos come out of their average colour. */
+  .scene-block img {
+    animation: scene-photo 620ms 120ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+
+@keyframes yuka-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+}
+
+@keyframes yuka-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes yuka-squeeze {
+  to {
+    transform: scale(0.84);
+  }
+}
+
+@keyframes scene-photo {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
 }
 
 /*
