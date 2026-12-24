@@ -1,0 +1,17 @@
+.DS_Store
+*.log
+
+# Dependencies
+/node_modules/
+
+# React Router
+/.react-router/
+/build/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Tests
+/coverage/
