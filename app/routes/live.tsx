@@ -17,6 +17,7 @@ import { EXAMPLES } from "~/scene/examples";
 import type { Scene } from "~/scene/scene";
 import { setBlockView, useScenes } from "~/scene/store";
 import { useSceneCommands } from "~/scene/use-scene-commands";
+import { YukaBar } from "~/scene/yuka-bar";
 import { LocaleButton } from "~/shell/locale-button";
 import { Page } from "~/shell/page";
 
@@ -61,7 +62,13 @@ function SceneView({ scene: source }: { scene: Scene }) {
   }, [scene.id]);
 
   return (
-    <Page title={title} isTitleInContent backTo="/" actions={<LocaleButton />} className="pb-24">
+    <Page
+      title={title}
+      isTitleInContent
+      backTo="/"
+      actions={<LocaleButton />}
+      toolbar={<YukaBar />}
+    >
       <div ref={headerRef} data-scene-part className="flex flex-col gap-3">
         <h1 className="text-3xl leading-tight font-bold tracking-tight text-balance sm:text-5xl">
           {headline.map((part, index) => (
@@ -139,7 +146,7 @@ function NothingFound({ text }: { text: string | undefined }) {
       isTitleInContent
       backTo="/"
       actions={<LocaleButton />}
-      className="pb-24"
+      toolbar={<YukaBar />}
     >
       <div data-scene-part className="flex flex-col gap-3">
         <h1 className="text-3xl leading-tight font-bold tracking-tight text-balance sm:text-5xl">

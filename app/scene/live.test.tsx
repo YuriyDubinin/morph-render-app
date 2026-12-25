@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { SHORTCUT_IDS } from "~/blocks/types";
 import { Providers } from "~/providers";
+import Home from "~/routes/home";
 import Live from "~/routes/live";
 import { YukaDock } from "~/scene/dock";
 import { restoreScenes, useScenes } from "~/scene/store";
@@ -32,6 +33,8 @@ function renderApp(start = "/shop?sort=cheap") {
       children: [
         // biome-ignore lint/suspicious/noExplicitAny: a stub does not know the route types
         { path: "/live/:sceneId?", Component: Live as any },
+        // biome-ignore lint/suspicious/noExplicitAny: the same
+        { path: "/", Component: Home as any },
         { path: "/shop", Component: OrdinaryShop },
       ],
     },
@@ -46,12 +49,15 @@ async function say(user: ReturnType<typeof userEvent.setup>, text: string) {
   await user.type(await screen.findByRole("textbox", { name: "Что нужно?" }), `${text}{Enter}`);
 }
 
+const field = () => screen.getByRole("textbox", { name: "Что нужно?" });
+const floatingOrb = () => screen.queryByRole("button", { name: "Открыть чат с Юкой" });
+
 const title = (name: string) => screen.findByRole("heading", { level: 1, name });
 
 beforeEach(() => {
   // No model: the rules must be enough for all the phrases here.
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
-  // A computer: the chat stays open next to the assembled screen.
+  // A computer without animations.
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("min-width") || query.includes("reduced-motion"),
     addEventListener: () => undefined,
@@ -83,6 +89,7 @@ test("a phrase becomes a screen, the next one refines it", async () => {
   expect(screen.getByRole("button", { name: /Сначала дешевле/ })).toBeInTheDocument();
 
   // Only the user's messages, Yuka is silent.
+  await user.click(field());
   const messages = screen.getByRole("list", { name: "Ваши запросы" });
   expect(within(messages).getAllByRole("listitem")).toHaveLength(2);
   expect(useCart.getState().lines).toEqual([]);
@@ -106,7 +113,6 @@ test("the switch goes to the ordinary screen and back", async () => {
   expect(await title("Обычный магазин")).toBeInTheDocument();
   expect(useScenes.getState().origin?.href).toBe("/shop?sort=cheap");
 
-  await user.click(await screen.findByRole("button", { name: "Закрыть чат" }));
   await user.click(await screen.findByRole("button", { name: "Вернуться к сборке" }));
   expect(await title("Маникюр")).toBeInTheDocument();
 });
@@ -151,6 +157,61 @@ test("Escape closes the chat and returns the focus to the orb", async () => {
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "Открыть чат с Юкой" })).toHaveFocus(),
   );
+});
+
+test("the home page has the line instead of the search", async () => {
+  const user = userEvent.setup();
+  const { container } = renderApp("/");
+  expect(await screen.findByRole("textbox", { name: "Что нужно?" })).not.toHaveFocus();
+  expect(screen.queryByText("Еда, товары, услуги, отели")).toBeNull();
+  expect(container.querySelector('a[href^="/search"]')).toBeNull();
+  // Nothing is asked from the model until the user comes to the line.
+  expect(fetch).not.toHaveBeenCalled();
+  expect(floatingOrb()).toBeNull();
+  expect(container.querySelectorAll("[data-orb]")).toHaveLength(1);
+
+  await say(user, "маникюр завтра");
+  expect(await title("Маникюр")).toBeInTheDocument();
+  expect(container.querySelectorAll("[data-orb]")).toHaveLength(1);
+  expect(container.querySelector("[data-phrase]")).toHaveTextContent("маникюр завтра");
+  // The user can go on typing, and nothing covers the new screen.
+  expect(field()).toHaveFocus();
+  expect(screen.queryByRole("list", { name: "Ваши запросы" })).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Обычный вид" }));
+  await user.click(await screen.findByRole("button", { name: "Вернуться к сборке" }));
+  expect(await title("Маникюр")).toBeInTheDocument();
+});
+
+test("the panel under the line: examples, then recent phrases", async () => {
+  const user = userEvent.setup();
+  renderApp("/");
+  await user.click(await screen.findByRole("textbox", { name: "Что нужно?" }));
+  const examples = screen.getByRole("list", { name: "Например" });
+  await user.type(field(), "п");
+  expect(examples).not.toBeInTheDocument();
+  await user.clear(field());
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("list", { name: "Например" })).toBeNull();
+  expect(field()).toHaveFocus();
+
+  await user.click(field());
+  await user.click(screen.getByRole("button", { name: "Маникюр завтра" }));
+  expect(await title("Маникюр")).toBeInTheDocument();
+
+  await user.click(field());
+  expect(screen.getByRole("list", { name: "Ваши запросы" })).toHaveTextContent("Маникюр завтра");
+  await user.click(screen.getByRole("button", { name: "Очистить" }));
+  expect(await screen.findByRole("list", { name: "Например" })).toBeInTheDocument();
+  // Leaving the line with the keyboard closes the panel.
+  await user.tab({ shift: true });
+  expect(screen.queryByRole("list", { name: "Например" })).toBeNull();
+});
+
+test("the floating orb stays on the pages without the line", async () => {
+  renderApp("/shop");
+  expect(await screen.findByRole("button", { name: "Открыть чат с Юкой" })).toBeInTheDocument();
+  expect(screen.queryByRole("textbox", { name: "Что нужно?" })).toBeNull();
 });
 
 test("every ordinary screen without an id has a door from the assembled one", async () => {

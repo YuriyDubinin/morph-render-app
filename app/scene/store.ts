@@ -25,6 +25,8 @@ interface SceneState {
   /** Whether an ordinary screen offers to return to the assembled one. */
   isOffered: boolean;
   isChatOpen: boolean;
+  /** Whether the page has the line and whether it is on the screen now. */
+  bar: "none" | "visible" | "hidden";
   phase: "idle" | "thinking";
   /** For screen readers: what has just happened. */
   status: string;
@@ -36,6 +38,7 @@ export const useScenes = create<SceneState>()(() => ({
   origin: null,
   isOffered: false,
   isChatOpen: false,
+  bar: "none",
   phase: "idle",
   status: "",
 }));

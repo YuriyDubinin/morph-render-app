@@ -7,7 +7,7 @@ import {
   ReceiptText,
   User,
 } from "lucide-react";
-import { Link, NavLink, useMatch } from "react-router";
+import { Link, NavLink, useLocation } from "react-router";
 import { Counter } from "~/components/counter";
 import { iconButtonClass } from "~/components/icon-button";
 import { useConversations, useOrders } from "~/data/queries";
@@ -15,6 +15,7 @@ import { VERTICAL_IDS, verticals } from "~/data/verticals";
 import { SearchForm } from "~/features/search/search-form";
 import { t, useI18n } from "~/i18n/translate";
 import { cn } from "~/lib/cn";
+import { isLivePath } from "~/scene/use-scene-commands";
 import { AddressButton } from "~/shell/address-button";
 import { CartButton } from "~/shell/cart-button";
 import { LocaleButton } from "~/shell/locale-button";
@@ -89,7 +90,9 @@ function sectionClass({ isActive }: { isActive: boolean }) {
 export function DesktopHeader() {
   useI18n();
   const { orders, messages, profile } = useNavItems();
-  const isSearchPage = useMatch("/search") !== null;
+  const { pathname } = useLocation();
+  // The search page has its own field; on the home page and live screens there is Yuka's line.
+  const hasOwnField = pathname === "/" || pathname === "/search" || isLivePath(pathname);
   const favorites: NavItem = { to: "/favorites", label: t("Избранное"), icon: Heart, count: 0 };
 
   return (
@@ -103,7 +106,7 @@ export function DesktopHeader() {
           MorphRender
         </Link>
         <AddressButton className="max-w-56" />
-        <div className="min-w-0 flex-1">{isSearchPage ? null : <SearchForm />}</div>
+        <div className="min-w-0 flex-1">{hasOwnField ? null : <SearchForm />}</div>
         <nav aria-label={t("Личные разделы")} className="flex items-center">
           {[orders, messages, favorites, profile].map((item) => (
             <NavLink

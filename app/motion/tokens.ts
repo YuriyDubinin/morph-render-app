@@ -20,7 +20,8 @@ const LAST_IN_WAVE = 6;
 
 /** `custom` is the position in the wave. */
 export const appear: Variants = {
-  hidden: { opacity: 0, y: 28, scale: 0.97 },
+  // From above: everything comes out of the line at the top.
+  hidden: { opacity: 0, y: -28, scale: 0.97 },
   shown: (position: number = 0) => ({
     opacity: 1,
     y: 0,

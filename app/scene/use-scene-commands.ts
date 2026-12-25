@@ -2,7 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
 import { t } from "~/i18n/translate";
 import { plural } from "~/lib/format";
-import { collapseScene, prepareFlight, revealScreen, sendWave } from "~/scene/effects";
+import { keepTyping } from "~/scene/bar-focus";
+import { collapseScene, prepareBar, prepareFlight, revealScreen, sendWave } from "~/scene/effects";
 import type { RemovableCondition } from "~/scene/planner";
 import type { Scene } from "~/scene/scene";
 import { addMessage, addScene, updateScenes, useScenes } from "~/scene/store";
@@ -48,7 +49,9 @@ export function useSceneCommands() {
     addScene(scene);
     announce(scene);
     prepareFlight();
+    keepTyping();
     await navigate(`/live/${scene.id}`);
+    useScenes.setState({ isChatOpen: false });
     sendWave();
   }
 
@@ -108,6 +111,7 @@ export function useSceneCommands() {
   async function openOrdinary() {
     current?.abort();
     await collapseScene();
+    prepareBar();
     const { origin } = useScenes.getState();
     const steps = origin ? origin.position - historyPosition() : 0;
     if (steps < 0) {

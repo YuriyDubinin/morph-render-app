@@ -7,6 +7,7 @@ import {
   RepeatOrdersBlock,
   SearchEntryBlock,
   ServiceGridBlock,
+  YukaBarBlock,
 } from "~/blocks/common-blocks";
 import {
   DishListBlock,
@@ -35,6 +36,7 @@ const live = <T extends keyof typeof import("~/blocks/live")>(name: T) =>
 /** A missing entry is a type error, so a new block type cannot be forgotten here. */
 const registry: { [T in BlockType]: ComponentType<{ block: Block<T> }> } = {
   "search-entry": SearchEntryBlock,
+  "yuka-bar": YukaBarBlock,
   "active-order": ActiveOrderBlock,
   "service-grid": ServiceGridBlock,
   "promo-carousel": PromoCarouselBlock,

@@ -9,6 +9,8 @@ export interface BlockCatalog {
     variant: "with-address" | "plain";
     props: { placeholder: string };
   };
+  /** The line for talking to Yuka, with the delivery address above it on phones. */
+  "yuka-bar": { variant: "default"; props: Record<never, never> };
   "active-order": { variant: "default"; props: Record<never, never> };
   "service-grid": { variant: "tiles" | "row"; props: { title: string } };
   "promo-carousel": {

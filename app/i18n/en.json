@@ -1458,5 +1458,8 @@
   "блок|блока|блоков": "block|blocks",
   "Хочу пиццу до {price}": "I want a pizza under {price}",
   "Ужин и такси до вокзала": "Dinner and a taxi to the station",
-  "Это и есть ваш адрес отправления. Измените его или выберите, куда едем.": "This is where you are leaving from. Change it or choose where to go."
+  "Это и есть ваш адрес отправления. Измените его или выберите, куда едем.": "This is where you are leaving from. Change it or choose where to go.",
+  "Уточните или напишите новое": "Refine or ask for something new",
+  "Например": "For example",
+  "Написать Юке": "Write to Yuka"
 }

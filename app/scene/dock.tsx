@@ -1,34 +1,39 @@
-import { LayoutGrid, Sparkles, X } from "lucide-react";
+import { Sparkles, X } from "lucide-react";
 import { lazy, Suspense, useRef } from "react";
-import { useLocation } from "react-router";
 import { IconButton } from "~/components/icon-button";
 import { t, useI18n } from "~/i18n/translate";
+import { focusBar } from "~/scene/bar-focus";
 import { Orb } from "~/scene/orb";
 import { Phrase } from "~/scene/phrase";
 import { updateScenes, useScenes } from "~/scene/store";
-import { isLivePath, useSceneCommands } from "~/scene/use-scene-commands";
+import { useSceneCommands } from "~/scene/use-scene-commands";
 
 // The chat is loaded on the first tap and does not slow down the first screen.
 const Chat = lazy(() => import("~/scene/chat"));
 
 /**
- * One capsule in one place: the orb opens the chat, and next to it is the switch
- * between the assembled screen and the ordinary one.
+ * The floating orb. On the pages without the line it opens a small chat; where the line has
+ * been scrolled away, it leads back to it.
  */
 export function YukaDock() {
   useI18n();
-  const { pathname } = useLocation();
-  const isLive = isLivePath(pathname);
+  const bar = useScenes((state) => state.bar);
   const isChatOpen = useScenes((state) => state.isChatOpen);
   const isThinking = useScenes((state) => state.phase === "thinking");
   const isOffered = useScenes((state) => state.isOffered && state.scenes.length > 0);
   const lastMessage = useScenes((state) => state.messages.at(-1)?.text);
   const status = useScenes((state) => state.status);
-  const { openOrdinary, returnToScene } = useSceneCommands();
+  const { returnToScene } = useSceneCommands();
   const orbRef = useRef<HTMLButtonElement>(null);
 
   function open() {
-    useScenes.setState({ isChatOpen: true });
+    if (bar === "hidden") {
+      // The focus goes first: phones open the keyboard only right after a tap.
+      focusBar();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      useScenes.setState({ isChatOpen: true });
+    }
   }
 
   function close() {
@@ -37,19 +42,19 @@ export function YukaDock() {
     requestAnimationFrame(() => orbRef.current?.focus({ preventScroll: true }));
   }
 
-  const isPhraseShown = (isLive || isThinking) && lastMessage !== undefined;
+  const isPhraseShown = isThinking && lastMessage !== undefined;
 
   return (
     <aside aria-label={t("Юка")} className="yuka-dock">
       <p role="status" className="sr-only">
         {status}
       </p>
-      {isChatOpen ? (
+      {bar === "visible" ? null : isChatOpen && bar === "none" ? (
         <Suspense fallback={<Orb state="listening" className="size-14" />}>
-          <Chat isLive={isLive} onClose={close} onOpenOrdinary={() => void openOrdinary()} />
+          <Chat onClose={close} />
         </Suspense>
       ) : (
-        <div className="yuka-capsule" data-wide={isPhraseShown || isLive || isOffered || undefined}>
+        <div className="yuka-capsule" data-wide={isPhraseShown || isOffered || undefined}>
           {isPhraseShown ? (
             <button
               type="button"
@@ -60,17 +65,7 @@ export function YukaDock() {
               <Phrase text={lastMessage} className="line-clamp-1" />
             </button>
           ) : null}
-          {isLive ? (
-            <button
-              type="button"
-              onClick={() => void openOrdinary()}
-              className="ml-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold text-accent"
-            >
-              <LayoutGrid aria-hidden="true" className="size-5" />
-              <span className="sr-only sm:not-sr-only">{t("Обычный вид")}</span>
-            </button>
-          ) : null}
-          {!isLive && !isThinking && isOffered ? (
+          {!isThinking && isOffered ? (
             <>
               <IconButton
                 label={t("Убрать предложение вернуться")}
@@ -93,7 +88,7 @@ export function YukaDock() {
             type="button"
             data-orb
             aria-expanded={false}
-            aria-label={t("Открыть чат с Юкой")}
+            aria-label={bar === "hidden" ? t("Написать Юке") : t("Открыть чат с Юкой")}
             onClick={open}
             className="yuka-orb-button"
           >

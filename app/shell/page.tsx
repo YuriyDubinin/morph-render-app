@@ -15,6 +15,8 @@ interface PageProps {
   hideTitleOnDesktop?: boolean;
   /** The content has its own large heading, so the bar holds only the buttons. */
   isTitleInContent?: boolean;
+  /** Stays at the top of the screen instead of the title bar. */
+  toolbar?: ReactNode;
   className?: string;
   children: ReactNode;
 }
@@ -25,13 +27,19 @@ export function Page({
   actions,
   hideTitleOnDesktop = false,
   isTitleInContent = false,
+  toolbar,
   className,
   children,
 }: PageProps) {
   return (
     <>
       <title>{title === "MorphRender" ? title : `${title} — MorphRender`}</title>
-      <div className="sticky top-0 z-20 border-b border-border bg-canvas pt-[env(safe-area-inset-top)] lg:static lg:border-0">
+      <div
+        className={cn(
+          "bg-canvas pt-[env(safe-area-inset-top)] lg:static lg:border-0",
+          toolbar ? "" : "sticky top-0 z-20 border-b border-border",
+        )}
+      >
         <div
           className={cn(
             "mx-auto flex h-14 w-full max-w-7xl items-center gap-1 px-4 lg:h-auto lg:gap-2 lg:px-8 lg:pt-6",
@@ -51,7 +59,14 @@ export function Page({
           <CartButton className="-mr-2 lg:hidden" />
         </div>
       </div>
+      {toolbar ? (
+        // The strip above covers the page under the status bar of a phone.
+        <div className="sticky top-[env(safe-area-inset-top)] z-20 bg-canvas before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-canvas lg:top-(--bar)">
+          <div className="mx-auto w-full max-w-7xl px-4 py-2 lg:px-8 lg:py-3">{toolbar}</div>
+        </div>
+      ) : null}
       <div
+        data-page-body
         className={cn(
           "mx-auto flex w-full max-w-7xl flex-1 flex-col gap-8 px-4 py-4 lg:px-8 lg:py-6",
           className,
