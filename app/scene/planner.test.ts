@@ -5,8 +5,8 @@ import type { Block } from "~/blocks/types";
 import { loadCatalog } from "~/data/queries";
 import { SearchIndex } from "~/lib/search/search";
 import type { IntentPart } from "~/lib/yuka-agent";
-import { planScene, withoutCondition } from "~/scene/planner";
-import { isScene } from "~/scene/scene";
+import { planScene } from "~/scene/planner";
+import { isSameScreen, isScene, keepChoice } from "~/scene/scene";
 
 let index: SearchIndex;
 
@@ -18,7 +18,7 @@ function plan(text: string, ...parts: Partial<IntentPart>[]) {
   return planScene({
     id: "test",
     text,
-    intent: { type: "new", parts: parts.map((part) => ({ service: null, words: [], ...part })) },
+    intent: { parts: parts.map((part) => ({ service: null, words: [], ...part })) },
     index,
     today: "2026-12-24",
   });
@@ -91,13 +91,24 @@ test("nothing understood means an empty screen, not a random one", () => {
   expect(plan("", {}).blocks).toEqual([]);
 });
 
-test("a condition can be taken away", () => {
-  const { intent } = plan("пицца до 700 ₽", {
-    service: "food",
-    words: ["пицца"],
-    maxPrice: 700_00,
-  });
-  expect(withoutCondition(intent, 0, "maxPrice").parts[0]?.maxPrice).toBeUndefined();
+test("the choice of the user stays until the phrase changes it", () => {
+  const sea: Partial<IntentPart> = { service: "stays", words: ["море"] };
+  const first = plan("отель у моря", sea);
+  const id = first.blocks.find((block) => block.type === "stay-offer")?.id ?? "";
+  const chosen = { ...first, view: { ...first.view, [id]: "guests=4" } };
+
+  const same = plan("отель у моря подешевле", { ...sea, sort: "rating" });
+  expect(keepChoice(chosen, { ...same, blocks: first.blocks }).view[id]).toBe("guests=4");
+  const forThree = plan("отель у моря на троих", { ...sea, guests: 3 });
+  expect(keepChoice(chosen, { ...forThree, blocks: first.blocks }).view[id]).not.toBe("guests=4");
+});
+
+test("the same meaning in other words is the same screen", () => {
+  const pizza = plan("пиццу", { service: "food", words: ["пиццу"] });
+  expect(isSameScreen(pizza, plan("пицца", { service: "food", words: ["пицца"] }))).toBe(true);
+  expect(
+    isSameScreen(pizza, plan("пицца", { service: "food", words: ["пицца"], sort: "cheap" })),
+  ).toBe(false);
 });
 
 test("the titles keep the user's words only when they read well", () => {

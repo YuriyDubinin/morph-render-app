@@ -17,6 +17,7 @@ import { localize, t, useI18n } from "~/i18n/translate";
 import { formatMinutes, formatPrice } from "~/lib/format";
 import { useUrlState } from "~/lib/use-url-state";
 import { appear, moveSpring } from "~/motion/tokens";
+import { useEntrance } from "~/motion/wave";
 
 const ORDERS = [
   { value: "cheap", label: "Дешевле" },
@@ -57,6 +58,7 @@ export function PicksBlock({ block }: { block: Block<"picks"> }) {
   useI18n();
   const items = useItems(block.props.items);
   const { params, set } = useUrlState();
+  const enter = useEntrance();
 
   if (!items) {
     return <CardGridSkeleton />;
@@ -94,7 +96,7 @@ export function PicksBlock({ block }: { block: Block<"picks"> }) {
               initial="hidden"
               animate="shown"
               exit="gone"
-              custom={index}
+              custom={enter(index)}
               transition={{ layout: moveSpring }}
             >
               <ItemCard item={item} />

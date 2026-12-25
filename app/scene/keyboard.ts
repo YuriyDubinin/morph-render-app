@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useState } from "react";
 
-/** The on-screen keyboard covers the page there, so it is closed after sending. */
+/** The on-screen keyboard covers the page there, so it is closed when the phrase is finished. */
 export const isPhone = () => !window.matchMedia?.("(min-width: 48rem)").matches;
 
 /** Calls back when the visible part of the page changes, for example under a keyboard. */
@@ -36,22 +36,21 @@ export function useKeyboardInset() {
 }
 
 /** Free height between the element and the keyboard or the navigation at the bottom. */
-export function useSpaceBelow(ref: RefObject<HTMLElement | null>, isWatching: boolean) {
+export function useSpaceBelow(ref: RefObject<HTMLElement | null>) {
   const [space, setSpace] = useState<number>();
 
-  useEffect(() => {
-    if (!isWatching) {
-      return;
-    }
-    return watchViewport(() => {
-      const viewport = window.visualViewport;
-      const keyboard = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
-      // Zero when the bar is hidden, as on wide screens.
-      const nav = document.querySelector('[data-bottom-bar="nav"]')?.getBoundingClientRect().top;
-      const bottom = Math.min(keyboard, nav || keyboard);
-      setSpace(bottom - (ref.current?.getBoundingClientRect().bottom ?? 0));
-    });
-  }, [ref, isWatching]);
+  useEffect(
+    () =>
+      watchViewport(() => {
+        const viewport = window.visualViewport;
+        const keyboard = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+        // Zero when the bar is hidden, as on wide screens.
+        const nav = document.querySelector('[data-bottom-bar="nav"]')?.getBoundingClientRect().top;
+        const bottom = Math.min(keyboard, nav || keyboard);
+        setSpace(bottom - (ref.current?.getBoundingClientRect().bottom ?? 0));
+      }),
+    [ref],
+  );
 
   return space;
 }

@@ -18,24 +18,27 @@ const STAGGER = 0.05;
 /** Later items come together with this one, so a long list is not a long wait. */
 const LAST_IN_WAVE = 6;
 
-/** `custom` is the position in the wave. */
+/** The place in the wave, or "quiet" for changes of a screen that is already there. */
+export type Entrance = number | "quiet";
+
 export const appear: Variants = {
-  // From above: everything comes out of the line at the top.
-  hidden: { opacity: 0, y: -28, scale: 0.97 },
-  shown: (position: number = 0) => ({
+  hidden: (entrance: Entrance = 0) =>
+    // From above: everything comes out of the line at the top.
+    entrance === "quiet" ? { opacity: 0 } : { opacity: 0, y: -28, scale: 0.97 },
+  shown: (entrance: Entrance = 0) => ({
     opacity: 1,
     y: 0,
     scale: 1,
     transition: {
       ...defaultTransition,
-      delay: Math.min(position, LAST_IN_WAVE) * STAGGER,
+      delay: entrance === "quiet" ? 0 : Math.min(entrance, LAST_IN_WAVE) * STAGGER,
     },
   }),
-  gone: { opacity: 0, scale: 0.94, transition: { duration: 0.18, ease: "easeIn" } },
+  gone: { opacity: 0, transition: { duration: 0.18, ease: "easeIn" } },
 };
 
 /** Durations of the effects made without React, in milliseconds. */
-export const FLIGHT_MS = 520;
+export const GLIDE_MS = 520;
 export const WAVE_MS = 800;
 export const COLLAPSE_MS = 300;
 export const ARRIVE_MS = 200;

@@ -13,10 +13,11 @@ interface PageProps {
   actions?: ReactNode;
   /** The desktop header already shows the brand, so home hides its heading there. */
   hideTitleOnDesktop?: boolean;
-  /** The content has its own large heading, so the bar holds only the buttons. */
+  /**
+   * The content has its own large heading, so the bar holds only the buttons and scrolls away:
+   * the line of Yuka stays at the top instead of it.
+   */
   isTitleInContent?: boolean;
-  /** Stays at the top of the screen instead of the title bar. */
-  toolbar?: ReactNode;
   className?: string;
   children: ReactNode;
 }
@@ -27,7 +28,6 @@ export function Page({
   actions,
   hideTitleOnDesktop = false,
   isTitleInContent = false,
-  toolbar,
   className,
   children,
 }: PageProps) {
@@ -36,8 +36,9 @@ export function Page({
       <title>{title === "MorphRender" ? title : `${title} — MorphRender`}</title>
       <div
         className={cn(
-          "bg-canvas pt-[env(safe-area-inset-top)] lg:static lg:border-0",
-          toolbar ? "" : "sticky top-0 z-20 border-b border-border",
+          // The line of Yuka comes between the title and the content, see YukaBar.
+          "-order-2 bg-canvas pt-[env(safe-area-inset-top)] lg:static lg:border-0",
+          isTitleInContent ? "" : "sticky top-0 z-20 border-b border-border",
         )}
       >
         <div
@@ -59,12 +60,6 @@ export function Page({
           <CartButton className="-mr-2 lg:hidden" />
         </div>
       </div>
-      {toolbar ? (
-        // The strip above covers the page under the status bar of a phone.
-        <div className="sticky top-[env(safe-area-inset-top)] z-20 bg-canvas before:absolute before:inset-x-0 before:bottom-full before:h-[env(safe-area-inset-top)] before:bg-canvas lg:top-(--bar)">
-          <div className="mx-auto w-full max-w-7xl px-4 py-2 lg:px-8 lg:py-3">{toolbar}</div>
-        </div>
-      ) : null}
       <div
         data-page-body
         className={cn(

@@ -23,7 +23,6 @@ import { t, useI18n } from "~/i18n/translate";
 import { cn } from "~/lib/cn";
 import { formatPrice } from "~/lib/format";
 import { useUrlState } from "~/lib/use-url-state";
-import { YukaBar } from "~/scene/yuka-bar";
 import { AddressButton } from "~/shell/address-button";
 
 /** Phones only: the desktop header has both the address and the search field. */
@@ -39,16 +38,6 @@ export function SearchEntryBlock({ block }: { block: Block<"search-entry"> }) {
         <Search aria-hidden="true" className="size-5" />
         {block.props.placeholder}
       </Link>
-    </div>
-  );
-}
-
-export function YukaBarBlock(_: { block: Block<"yuka-bar"> }) {
-  return (
-    // Above the neighbours: the panel under the line covers them.
-    <div className="relative z-10 -mb-4 flex flex-col gap-1 lg:mb-0">
-      <AddressButton className="lg:hidden" />
-      <YukaBar />
     </div>
   );
 }

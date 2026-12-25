@@ -9,16 +9,9 @@ export interface PhraseCase {
   language?: "en" | "th";
   /** One item per wish. `find` lists acceptable stems of the words to look for. */
   expected: (Partial<IntentPart> & { find?: RegExp })[];
-  previous?: Intent;
   /** The words are not in the catalog, so the rules alone are not expected to manage. */
   needsModel?: boolean;
 }
-
-const pizza: Intent = {
-  type: "new",
-  parts: [{ service: "food", words: ["пицца"], maxPrice: 700_00 }],
-};
-const seaside: Intent = { type: "new", parts: [{ service: "stays", words: ["море"], guests: 2 }] };
 
 export const phrases: PhraseCase[] = [
   { text: "Хочу пиццу до 700 ₽", expected: [{ service: "food", find: /пицц/, maxPrice: 700_00 }] },
@@ -58,18 +51,15 @@ export const phrases: PhraseCase[] = [
     expected: [{ service: "shop", find: /кед/, minPrice: 5000_00, maxPrice: 8000_00 }],
   },
   {
-    text: "подешевле",
-    previous: pizza,
-    expected: [{ service: "food", find: /пицц/, sort: "cheap" }],
+    text: "пицца до 700 подешевле",
+    expected: [{ service: "food", find: /пицц/, maxPrice: 700_00, sort: "cheap" }],
   },
   {
-    text: "а теперь на троих",
-    previous: seaside,
+    text: "отель у моря на троих",
     expected: [{ service: "stays", find: /мор/, guests: 3 }],
   },
   {
-    text: "а с грибами?",
-    previous: pizza,
+    text: "пицца до 700 ₽ с грибами",
     expected: [{ service: "food", find: /гриб/, maxPrice: 700_00 }],
   },
   {

@@ -68,7 +68,16 @@ export function BookingForm({
     const slot = initialDay?.slots.find((item) => item.time === initial?.time);
     return slot?.available ? slot.time : null;
   });
-  const service = services.find((item) => item.id === serviceId);
+  // On the live screen the phrase can ask for another day while the form is already open.
+  const [wantedDate, setWantedDate] = useState(initial?.date);
+  if (initial?.date !== wantedDate) {
+    setWantedDate(initial?.date);
+    if (initialDay) {
+      setDate(initialDay.date);
+      setTime(null);
+    }
+  }
+  const service = services.find((item) => item.id === serviceId) ?? services[0];
   const day = schedule.find((item) => item.date === date);
   const chosen = service ? [service, ...extras.filter((item) => extraIds.includes(item.id))] : [];
   const totals = bookingTotals(chosen);
@@ -95,7 +104,7 @@ export function BookingForm({
                 key={item.id}
                 type="radio"
                 name="service"
-                checked={item.id === serviceId}
+                checked={item.id === service?.id}
                 onChange={() => setServiceId(item.id)}
                 trailing={<ServicePrice service={item} />}
               >

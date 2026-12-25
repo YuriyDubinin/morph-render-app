@@ -1,36 +1,29 @@
-import { splitWords, stem } from "~/lib/search/words";
-import { ARRIVE_MS, COLLAPSE_MS, EASE_OUT, FLIGHT_MS, WAVE_MS } from "~/motion/tokens";
+import { ARRIVE_MS, COLLAPSE_MS, EASE_OUT, GLIDE_MS, WAVE_MS } from "~/motion/tokens";
 
 /*
- * Effects that cross the borders of React trees: words fly from the phrase to the screen,
- * the line glides to its place on the next page, blocks return to the orb. Only transform and opacity, nothing waits for them.
+ * Effects that cross the borders of React trees: the line glides to its place on the next page,
+ * light spreads from the orb, blocks return to it. Only transform and opacity.
  */
 
 const isCalm = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
 
 const orb = () => document.querySelector<HTMLElement>("[data-orb]")?.getBoundingClientRect();
 
-interface Flight {
-  words: Map<string, DOMRect>;
-  /** Where the phrase was: the start for everything that was not said word by word. */
-  phrase: DOMRect;
-}
-
-let flight: Flight | null = null;
 let barStart: DOMRect | null = null;
 
 const bar = () => document.querySelector<HTMLElement>("[data-yuka-bar]");
 
-/** Remembers where the line is, right before another page with a line of its own opens. */
+/** Remembers where the line is, right before the page changes. */
 export function prepareBar() {
   barStart = bar()?.getBoundingClientRect() ?? null;
 }
 
-/** The line is the same thing on every page, so it moves there instead of appearing again. */
-export function landBar(element: HTMLElement) {
+/** The line moves to its place on the new page instead of jumping there. */
+export function landBar() {
   const from = barStart;
+  const element = bar();
   barStart = null;
-  if (!from || isCalm()) {
+  if (!from || !element || isCalm()) {
     return;
   }
   // By the next frame the scroll position of the new page is restored too.
@@ -43,77 +36,9 @@ export function landBar(element: HTMLElement) {
           { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` },
           { transform: "none" },
         ],
-        { duration: FLIGHT_MS, easing: EASE_OUT },
+        { duration: GLIDE_MS, easing: EASE_OUT },
       );
     }
-  });
-}
-
-/** Remembers where the words of the last phrase are, right before the screen changes. */
-export function prepareFlight() {
-  prepareBar();
-  const phrase = [...document.querySelectorAll<HTMLElement>("[data-phrase]")].at(-1);
-  if (!phrase) {
-    flight = null;
-    return;
-  }
-  const frame = phrase.getBoundingClientRect();
-  const words = new Map<string, DOMRect>();
-  for (const element of phrase.querySelectorAll<HTMLElement>("[data-word]")) {
-    const rect = element.getBoundingClientRect();
-    // The end of a long phrase is cut off and has nowhere to fly from.
-    if (rect.left < frame.right && rect.top < frame.bottom) {
-      for (const word of splitWords(element.textContent ?? "")) {
-        words.set(stem(word), rect);
-      }
-    }
-  }
-  flight = { phrase: frame, words };
-}
-
-/** Moves every [data-fly] of the new screen from its word in the phrase to its own place. */
-export function landWords(container: HTMLElement) {
-  const from = flight;
-  flight = null;
-  if (!from || isCalm()) {
-    return;
-  }
-
-  // By the next frame the page is scrolled to its top.
-  requestAnimationFrame(() => fly(container, from));
-}
-
-function fly(container: HTMLElement, from: Flight) {
-  container.querySelectorAll<HTMLElement>("[data-fly]").forEach((element, index) => {
-    const to = element.getBoundingClientRect();
-    const word = splitWords(element.textContent ?? "")
-      .map((part) => from.words.get(stem(part)))
-      .find(Boolean);
-    const start = word ?? from.phrase;
-    if (to.height === 0) {
-      return;
-    }
-    const x = start.left - to.left;
-    const y = start.top - to.top;
-    const scale = Math.min(1, start.height / to.height);
-    element.animate(
-      [
-        { transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity: word ? 1 : 0 },
-        {
-          // A slight arc: the word is thrown, not dragged.
-          transform: `translate(${x * 0.35 - 12}px, ${y * 0.4}px) scale(${(1 + scale) / 2})`,
-          opacity: 1,
-          offset: 0.45,
-        },
-        { transform: "none", opacity: 1 },
-      ],
-      {
-        duration: FLIGHT_MS,
-        delay: Math.min(index, 4) * 40,
-        easing: EASE_OUT,
-        fill: "backwards",
-      },
-    );
   });
 }
 
@@ -172,21 +97,17 @@ export async function collapseScene(): Promise<void> {
   await Promise.allSettled(animations.map((animation) => animation.finished));
 }
 
-/** The ordinary screen steps forward from behind the assembled one, the line stays as it is. */
+/** The ordinary screen steps forward, the line stays as it is. */
 export function revealScreen() {
   if (isCalm()) {
     return;
   }
   requestAnimationFrame(() => {
-    const line = bar();
-    const blocks = document.querySelectorAll<HTMLElement>("[data-page-body] > *");
-    const screen = line ? [...blocks].filter((block) => !block.contains(line)) : [];
-    const content = document.getElementById("content");
-    for (const element of screen.length > 0 ? screen : content ? [content] : []) {
-      element.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: ARRIVE_MS,
-        easing: "ease-out",
-      });
-    }
+    const page = document.querySelector("[data-page-body]") ?? document.getElementById("content");
+    page?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ARRIVE_MS, easing: "ease-out" });
   });
+}
+
+export function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: isCalm() ? "instant" : "smooth" });
 }

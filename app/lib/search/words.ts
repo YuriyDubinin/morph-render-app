@@ -7,14 +7,29 @@ const THAI = /[\u0e00-\u0e7f]/;
 let thaiWords: Intl.Segmenter | undefined;
 
 /** Thai is written without spaces between words, so the browser's own dictionary splits it. */
-function splitThai(text: string): string[] {
+function splitThai(text: string): LocatedWord[] {
   thaiWords ??= new Intl.Segmenter("th", { granularity: "word" });
-  return [...thaiWords.segment(text)].filter((part) => part.isWordLike).map((part) => part.segment);
+  return [...thaiWords.segment(text)]
+    .filter((part) => part.isWordLike)
+    .map(({ segment, index }) => ({ word: segment, index }));
+}
+
+export interface LocatedWord {
+  word: string;
+  /** Where it starts in the normalized text. */
+  index: number;
+}
+
+export function locateWords(text: string): LocatedWord[] {
+  return [...normalize(text).matchAll(/[\p{L}\p{M}\p{N}]+/gu)].flatMap(({ 0: word, index }) =>
+    THAI.test(word)
+      ? splitThai(word).map((part) => ({ ...part, index: index + part.index }))
+      : [{ word, index }],
+  );
 }
 
 export function splitWords(text: string): string[] {
-  const words = normalize(text).match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
-  return words.flatMap((word) => (THAI.test(word) ? splitThai(word) : [word]));
+  return locateWords(text).map(({ word }) => word);
 }
 
 const RUSSIAN_ENDING =
@@ -48,6 +63,9 @@ const STOP_WORDS = new Set(
     .split(/\s+/)
     .filter(Boolean),
 );
+
+export const startsStopWord = (start: string): boolean =>
+  [...STOP_WORDS].some((word) => word.startsWith(start));
 
 export function isStopWord(word: string): boolean {
   return STOP_WORDS.has(word);

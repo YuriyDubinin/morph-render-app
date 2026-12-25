@@ -445,6 +445,7 @@ export function planScene(request: PlanRequest): Scene {
   // Several wishes share the screen, and the first of them does not take it all.
   const perSection = Math.max(1, Math.floor(MAX_BLOCKS / Math.max(1, sections.length)));
   const blocks = sections.flatMap((section) => section.blocks.slice(0, perSection));
+  const view: Record<string, string> = Object.assign({}, ...sections.map((part) => part.view));
 
   return {
     version: SCENE_VERSION,
@@ -456,22 +457,9 @@ export function planScene(request: PlanRequest): Scene {
     blocks: blocks.filter(
       (block, position) => blocks.findIndex((other) => other.id === block.id) === position,
     ),
-    view: Object.assign({}, ...sections.map((section) => section.view)),
+    view,
+    planned: view,
   };
 }
 
 export type RemovableCondition = Exclude<keyof IntentConditions, "compare">;
-
-/** The wish without one of its conditions, for a tap on its chip. */
-export function withoutCondition(
-  intent: Intent,
-  position: number,
-  condition: RemovableCondition,
-): Intent {
-  return {
-    ...intent,
-    parts: intent.parts.map((part, index) =>
-      index === position ? { ...part, [condition]: undefined } : part,
-    ),
-  };
-}

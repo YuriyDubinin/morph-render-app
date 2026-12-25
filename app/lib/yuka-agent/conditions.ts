@@ -22,7 +22,7 @@ const UNIT = String.raw`\s*(₽|руб\p{L}*|р(?!\p{L})|rub\p{L}*|\$|usd|дол
 const NOT_MONEY = String.raw`(?!\s*(?:\d|[.,]\d|мин|час|ноч|гост|чел|дн|день|min|hour|night|guest|people|person|day|นาที|คน|คืน))`;
 const AMOUNT = NUMBER + THOUSAND + UNIT + NOT_MONEY;
 
-const pattern = (source: string) => new RegExp(source, "iu");
+const pattern = (source: string) => new RegExp(source, "diu");
 
 const RANGE = pattern(
   `(?:от|from|between)?\\s*${NUMBER}${THOUSAND}\\s*(?:до|to|and|-|–|—)\\s*${AMOUNT}`,
@@ -94,19 +94,43 @@ function countOf(text: string | undefined): number | undefined {
   return Number.isInteger(value) && value > 0 ? value : NUMBER_WORDS[text ?? ""];
 }
 
+type Condition = keyof IntentConditions;
+
+/** A piece of the phrase: from the first letter to the one after the last. */
+export type Span = [start: number, end: number];
+
+/** Which words of the phrase set each condition. */
+export type Spans = Partial<Record<Condition, Span[]>>;
+
+/** Neither a letter nor a space, so nothing is read across a piece that is already used. */
+const USED = "\uE000";
+export const USED_PIECES = new RegExp(`${USED}+`, "g");
+
+/** Marks the piece as used. The rest keeps its place, so the positions stay true. */
+export function markUsed(text: string, [start, end]: Span): string {
+  return text.slice(0, start) + USED.repeat(end - start) + text.slice(end);
+}
+
 /** Reads the numbers of a phrase and returns what is left of it. */
 export function readConditions(
   phrase: string,
   { currency, rates, today }: NumberContext,
-): { conditions: IntentConditions; rest: string } {
+): { conditions: IntentConditions; spans: Spans; rest: string } {
   const conditions: IntentConditions = {};
+  const spans: Spans = {};
   let rest = phrase;
 
-  /** Cuts the match out, so the same number is not read twice. */
-  function take(regexp: RegExp, use: (match: RegExpExecArray) => boolean | undefined): void {
+  /** Every piece is used once, so the same number is not read twice. */
+  function take(
+    condition: Condition,
+    regexp: RegExp,
+    use: (match: RegExpExecArray) => boolean | undefined,
+  ): void {
     const match = regexp.exec(rest);
     if (match && use(match) !== false) {
-      rest = `${rest.slice(0, match.index)} ${rest.slice(match.index + match[0].length)}`;
+      const span: Span = [match.index, match.index + match[0].length];
+      spans[condition] ??= [span];
+      rest = markUsed(rest, span);
     }
   }
 
@@ -141,27 +165,27 @@ export function readConditions(
       conditions.date = toDate(time < start ? Date.UTC(year + 1, month, Number(day)) : time);
     };
 
-    take(DAY_MONTH, ([, day, name]) => byMonth(day, name));
+    take("date", DAY_MONTH, ([, day, name]) => byMonth(day, name));
     if (!conditions.date) {
-      take(MONTH_DAY, ([, name, day]) => byMonth(day, name));
+      take("date", MONTH_DAY, ([, name, day]) => byMonth(day, name));
     }
     for (const [regexp, days] of RELATIVE_DAYS) {
       if (!conditions.date) {
-        take(regexp, () => {
+        take("date", regexp, () => {
           conditions.date = toDate(start + days * DAY_MS);
           return true;
         });
       }
     }
     if (!conditions.date) {
-      take(WEEKEND, () => {
+      take("date", WEEKEND, () => {
         conditions.date = byName(6);
         return true;
       });
     }
     for (const [regexp, day] of WEEKDAYS) {
       if (!conditions.date) {
-        take(regexp, () => {
+        take("date", regexp, () => {
           conditions.date = byName(day);
           return true;
         });
@@ -169,28 +193,28 @@ export function readConditions(
     }
   }
 
-  take(RATING, ([, value]) => {
+  take("minRating", RATING, ([, value]) => {
     conditions.minRating = Number(value?.replace(",", "."));
     return true;
   });
-  take(GOOD_RATING, () => {
+  take("minRating", GOOD_RATING, () => {
     conditions.minRating ??= 4.7;
     return true;
   });
-  take(HALF_HOUR, () => {
+  take("maxMinutes", HALF_HOUR, () => {
     conditions.maxMinutes = 30;
     return true;
   });
-  take(MINUTES, ([, value]) => {
+  take("maxMinutes", MINUTES, ([, value]) => {
     conditions.maxMinutes = Number(value);
     return true;
   });
-  take(WEEK, () => {
+  take("nights", WEEK, () => {
     conditions.nights = 7;
     return true;
   });
   for (const regexp of [NIGHTS, DAYS]) {
-    take(regexp, ([, value]) => {
+    take("nights", regexp, ([, value]) => {
       const nights = countOf(value);
       if (nights === undefined || nights > LONGEST_STAY) {
         return false;
@@ -198,7 +222,7 @@ export function readConditions(
       conditions.nights = nights;
     });
   }
-  take(GUESTS, ([, value]) => {
+  take("guests", GUESTS, ([, value]) => {
     const guests = countOf(value);
     if (guests === undefined) {
       return false;
@@ -206,32 +230,39 @@ export function readConditions(
     conditions.guests = guests;
   });
   if (!conditions.guests) {
-    take(FOR_SEVERAL, ([, russian, english]) => {
+    take("guests", FOR_SEVERAL, ([, russian, english]) => {
       conditions.guests = countOf(russian ?? english);
       return true;
     });
   }
   readDate();
-  take(RANGE, ([whole, from, fromThousand, to, toThousand, unitText]) => {
+  take("maxPrice", RANGE, (match) => {
+    const [whole, from, fromThousand, to, toThousand, unitText] = match;
     const unit = unitOf(unitText, whole);
+    const end = match.index + whole.length;
+    const middle = match.indices?.[1]?.[1] ?? end;
+    // "от 5000 до 8000" can lose one of its halves, "5000–8000" cannot.
+    const isDivisible = !toThousand && /^\s*(?:до|to)\s/u.test(rest.slice(middle));
+    spans.minPrice = [[match.index, isDivisible ? middle : end]];
+    spans.maxPrice = [[isDivisible ? middle : match.index, end]];
     // "from 1 to 2 thousand": the word belongs to both numbers.
     conditions.minPrice = money(from, fromThousand ?? toThousand, unit);
     conditions.maxPrice = money(to, toThousand, unit);
     return true;
   });
   if (conditions.maxPrice === undefined) {
-    take(MAX_PRICE, ([whole, amount, thousand, unit]) => {
+    take("maxPrice", MAX_PRICE, ([whole, amount, thousand, unit]) => {
       conditions.maxPrice = money(amount, thousand, unitOf(unit, whole));
       return true;
     });
-    take(MIN_PRICE, ([whole, amount, thousand, unit]) => {
+    take("minPrice", MIN_PRICE, ([whole, amount, thousand, unit]) => {
       conditions.minPrice = money(amount, thousand, unitOf(unit, whole));
       return true;
     });
   }
   // "pizza 700 ₽" means a budget, "headphones 700" can be a model.
   if (conditions.maxPrice === undefined && conditions.minPrice === undefined) {
-    take(pattern(`\\$?\\s*${AMOUNT}`), ([whole, amount, thousand, unit]) => {
+    take("maxPrice", pattern(`\\$?\\s*${AMOUNT}`), ([whole, amount, thousand, unit]) => {
       if (!(unit || whole.includes("$"))) {
         return false;
       }
@@ -239,5 +270,5 @@ export function readConditions(
     });
   }
 
-  return { conditions, rest };
+  return { conditions, spans, rest };
 }

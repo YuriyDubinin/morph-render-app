@@ -49,6 +49,8 @@ const MIN_PART = 3;
 const MIN_TYPO = 5;
 /** Weak matches next to strong ones are noise. */
 const NOISE = 0.25;
+/** A section with words almost as important as the best one could be meant too. */
+const RIVAL = 0.6;
 
 export class SearchIndex {
   readonly #entities: Entity[];
@@ -56,6 +58,9 @@ export class SearchIndex {
   readonly #labels = new Map<string, string>();
   /** Stem → a full word with it, in the source language. */
   readonly #spellings = new Map<string, string>();
+  /** Stem → a full word with it, in any language. */
+  readonly #written = new Map<string, string>();
+  readonly #forms = new Set<string>();
   readonly #cache = new Map<string, Map<number, number>>();
 
   /**
@@ -75,6 +80,10 @@ export class SearchIndex {
             const term = this.#terms.get(key) ?? { weights: new Map() };
             term.weights.set(number, Math.max(term.weights.get(number) ?? 0, weight));
             this.#terms.set(key, term);
+            this.#forms.add(word);
+            if (!this.#written.has(key)) {
+              this.#written.set(key, word);
+            }
             if (entities === versions[0] && !this.#spellings.has(key)) {
               this.#spellings.set(key, word);
             }
@@ -155,6 +164,49 @@ export class SearchIndex {
     return [...best]
       .map(([vertical, score]) => ({ vertical, score }))
       .sort((a, b) => b.score - a.score);
+  }
+
+  /**
+   * Services with words that start like this one. A weak match does not count: "пиц" is pizza,
+   * not a knife whose description mentions it.
+   */
+  verticalsStartingWith(start: string): Vertical[] {
+    const best = new Map<Vertical, number>();
+    const own = stem(start);
+    const isAhead = (word: string) => word === own || word.startsWith(start);
+    const meant = new Set([...synonyms].flatMap(([said, words]) => (isAhead(said) ? words : [])));
+    for (const [term, { weights }] of this.#terms) {
+      if (isAhead(term) || meant.has(term)) {
+        for (const [number, weight] of weights) {
+          const entity = this.#entities[number];
+          if (entity && entity.kind !== "address") {
+            best.set(entity.vertical, Math.max(best.get(entity.vertical) ?? 0, weight));
+          }
+        }
+      }
+    }
+    const top = Math.max(0, ...best.values());
+    return [...best].filter(([, weight]) => weight >= top * RIVAL).map(([vertical]) => vertical);
+  }
+
+  /** The most important word of the section that starts like this one: "пиц" → "пицца". */
+  finish(start: string, vertical: Vertical): string {
+    if (this.#forms.has(start)) {
+      return start;
+    }
+    let best = { word: start, weight: 0 };
+    for (const [term, { weights }] of this.#terms) {
+      const word = term === stem(start) || term.startsWith(start) ? this.#written.get(term) : null;
+      for (const [number, weight] of word ? weights : []) {
+        const isBetter =
+          weight > best.weight ||
+          (weight === best.weight && word && word.length < best.word.length);
+        if (word && isBetter && this.#entities[number]?.vertical === vertical) {
+          best = { word, weight };
+        }
+      }
+    }
+    return best.word;
   }
 
   search({ text = "", verticals, kinds, sort = "relevance", ...conditions }: SearchRequest): Hit[] {

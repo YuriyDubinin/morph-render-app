@@ -117,7 +117,6 @@ export const defaultLayouts: Record<ScreenId, ScreenLayout> = {
   home: {
     screen: "home",
     blocks: [
-      { id: "yuka", type: "yuka-bar", variant: "default", props: {} },
       { id: "active-order", type: "active-order", variant: "default", props: {} },
       { id: "services", type: "service-grid", variant: "tiles", props: { title: "Сервисы" } },
       {

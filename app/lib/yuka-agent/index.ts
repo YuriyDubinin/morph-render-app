@@ -1,4 +1,4 @@
-export { type Understanding, understand } from "~/lib/yuka-agent/agent";
+export { type Understanding, understand, withoutCondition } from "~/lib/yuka-agent/agent";
 export type {
   AccountScreen,
   Intent,
@@ -8,4 +8,4 @@ export type {
   Service,
 } from "~/lib/yuka-agent/intent";
 export { warmUpModel } from "~/lib/yuka-agent/model";
-export type { AgentContext } from "~/lib/yuka-agent/rules";
+export { type AgentContext, readUnfinished, type UnfinishedReading } from "~/lib/yuka-agent/rules";

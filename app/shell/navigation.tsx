@@ -15,7 +15,7 @@ import { VERTICAL_IDS, verticals } from "~/data/verticals";
 import { SearchForm } from "~/features/search/search-form";
 import { t, useI18n } from "~/i18n/translate";
 import { cn } from "~/lib/cn";
-import { isLivePath } from "~/scene/use-scene-commands";
+import { hasBar } from "~/scene/use-scene-commands";
 import { AddressButton } from "~/shell/address-button";
 import { CartButton } from "~/shell/cart-button";
 import { LocaleButton } from "~/shell/locale-button";
@@ -92,7 +92,7 @@ export function DesktopHeader() {
   const { orders, messages, profile } = useNavItems();
   const { pathname } = useLocation();
   // The search page has its own field; on the home page and live screens there is Yuka's line.
-  const hasOwnField = pathname === "/" || pathname === "/search" || isLivePath(pathname);
+  const hasOwnField = pathname === "/search" || hasBar(pathname);
   const favorites: NavItem = { to: "/favorites", label: t("Избранное"), icon: Heart, count: 0 };
 
   return (

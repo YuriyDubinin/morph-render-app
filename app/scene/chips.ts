@@ -1,6 +1,6 @@
 import { t } from "~/i18n/translate";
 import { formatDate, formatNumber, formatPrice, plural } from "~/lib/format";
-import type { Intent, IntentSort } from "~/lib/yuka-agent";
+import type { Intent, IntentSort, Service } from "~/lib/yuka-agent";
 import type { RemovableCondition } from "~/scene/planner";
 import type { SceneNote } from "~/scene/scene";
 
@@ -13,7 +13,7 @@ const SORTS: Record<IntentSort, string> = {
 
 export interface ConditionChip {
   id: string;
-  part: number;
+  service: Service | null;
   condition: RemovableCondition;
   label: string;
 }
@@ -31,7 +31,7 @@ const LABELS: { [K in RemovableCondition]-?: (value: never) => string } = {
 
 /** Only what was really understood. A tap on a chip gives the condition up. */
 export function chipsOf(intent: Intent): ConditionChip[] {
-  return intent.parts.flatMap((part, position) =>
+  return intent.parts.flatMap((part) =>
     (Object.keys(LABELS) as RemovableCondition[]).flatMap((condition) => {
       const value = part[condition];
       return value === undefined
@@ -39,7 +39,7 @@ export function chipsOf(intent: Intent): ConditionChip[] {
         : [
             {
               id: `${part.service}-${condition}`,
-              part: position,
+              service: part.service,
               condition,
               label: LABELS[condition](value as never),
             },

@@ -7,7 +7,6 @@ import {
   RepeatOrdersBlock,
   SearchEntryBlock,
   ServiceGridBlock,
-  YukaBarBlock,
 } from "~/blocks/common-blocks";
 import {
   DishListBlock,
@@ -29,14 +28,33 @@ const TripFormBlock = lazy(async () => ({
   default: (await import("~/blocks/stay-blocks")).TripFormBlock,
 }));
 
+type LiveBlocks = typeof import("~/blocks/live");
+
+let liveBlocks: LiveBlocks | null = null;
+
+/**
+ * The live screen loads its blocks together with the page. Without this every new block would
+ * still wait for its own promise, and React shows such parts at least 300 ms apart.
+ */
+export function provideLiveBlocks(blocks: LiveBlocks) {
+  liveBlocks = blocks;
+}
+
 /** Only the live screen has these, so other screens do not load them. */
-const live = <T extends keyof typeof import("~/blocks/live")>(name: T) =>
-  lazy(async () => ({ default: (await import("~/blocks/live"))[name] }));
+function live<T extends BlockType>(name: keyof LiveBlocks) {
+  type LiveBlock = ComponentType<{ block: Block<T> }>;
+  const Later = lazy(async () => ({
+    default: (await import("~/blocks/live"))[name] as LiveBlock,
+  }));
+  return ({ block }: { block: Block<T> }) => {
+    const Ready = (liveBlocks?.[name] as LiveBlock | undefined) ?? Later;
+    return <Ready block={block} />;
+  };
+}
 
 /** A missing entry is a type error, so a new block type cannot be forgotten here. */
 const registry: { [T in BlockType]: ComponentType<{ block: Block<T> }> } = {
   "search-entry": SearchEntryBlock,
-  "yuka-bar": YukaBarBlock,
   "active-order": ActiveOrderBlock,
   "service-grid": ServiceGridBlock,
   "promo-carousel": PromoCarouselBlock,

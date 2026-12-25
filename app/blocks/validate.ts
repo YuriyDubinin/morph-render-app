@@ -43,7 +43,6 @@ const shapes: {
   [T in BlockType]: { variants: BlockCatalog[T]["variant"][]; props: Record<string, Check> };
 } = {
   "search-entry": { variants: ["with-address", "plain"], props: { placeholder: text } },
-  "yuka-bar": { variants: ["default"], props: {} },
   "active-order": { variants: ["default"], props: {} },
   "service-grid": { variants: ["tiles", "row"], props: { title: text } },
   "promo-carousel": {

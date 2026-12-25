@@ -1,10 +1,9 @@
-import { splitWords } from "~/lib/search/words";
-import { type Intent, type IntentPart, refineIntent } from "~/lib/yuka-agent/intent";
+import type { Span } from "~/lib/yuka-agent/conditions";
+import type { Intent, IntentConditions, IntentPart, Service } from "~/lib/yuka-agent/intent";
 import { askModel } from "~/lib/yuka-agent/model";
 import { type AgentContext, readByRules } from "~/lib/yuka-agent/rules";
 
 export interface Understanding {
-  /** The complete wish: a refinement is already added to the previous one. */
   intent: Intent;
   source: "rules" | "model";
 }
@@ -25,31 +24,53 @@ function combine(parts: IntentPart[], rules: Intent): Intent {
       ? { ...part, ...conditions, destination: conditions.destination ?? part.words[0], words: [] }
       : { ...conditions, ...part, destination: undefined, screen: conditions.screen };
   });
-  return { type: "new", parts: withConditions };
+  return { parts: withConditions };
 }
 
 /**
  * Turns a phrase into a wish. The rules answer at once when they know every word;
  * otherwise the model has a chance to understand more.
+ * Null means that the phrase says nothing yet: "хочу".
  */
 export async function understand(
   text: string,
   context: AgentContext,
   signal: AbortSignal,
-): Promise<Understanding> {
-  const rules = readByRules(text, context);
-  const byRules: Understanding = {
-    intent:
-      rules.intent.type === "refine" && context.previous
-        ? refineIntent(context.previous, rules.intent)
-        : rules.intent,
-    source: "rules",
-  };
-
-  if (rules.isCertain || splitWords(text).length === 0) {
-    return byRules;
+): Promise<Understanding | null> {
+  const { intent, isCertain, hasSubject } = readByRules(text, context);
+  if (!hasSubject) {
+    return null;
   }
+  const answer = isCertain ? null : await askModel(text, signal);
+  return answer
+    ? { intent: combine(answer, intent), source: "model" }
+    : { intent, source: "rules" };
+}
 
-  const answer = await askModel(text, context.previous, signal);
-  return answer ? { intent: combine(answer, rules.intent), source: "model" } : byRules;
+/** Prepositions left without their number: "бургер с [рейтингом от 4,5]". */
+const HANGING = /(?<!\p{L})(?:с|со|в|во|на|до|за|от|для|и|with|for|in|at|on|under|and)\s*$/iu;
+
+/** The phrase without the words that set the condition. */
+export function withoutCondition(
+  text: string,
+  service: Service | null,
+  condition: keyof IntentConditions,
+  context: AgentContext,
+): string {
+  const { intent, spans } = readByRules(text, context);
+  const places = spans.flatMap((all, position) =>
+    all[condition] ? [{ service: intent.parts[position]?.service, pieces: all[condition] }] : [],
+  );
+  // The model can name another section than the rules do.
+  const { pieces } = places.find((place) => place.service === service) ?? places[0] ?? {};
+  const fromEnd = [...(pieces ?? [])].sort(([a]: Span, [b]: Span) => b - a);
+
+  return fromEnd
+    .reduce(
+      (rest, [start, end]) => `${rest.slice(0, start).replace(HANGING, "")} ${rest.slice(end)}`,
+      text.normalize("NFC"),
+    )
+    .replace(/\s+/g, " ")
+    .replace(/ (?=[.,;!?])/g, "")
+    .replace(/^[\s,;]+|[\s,;]+$/g, "");
 }

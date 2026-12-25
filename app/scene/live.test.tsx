@@ -1,14 +1,15 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRoutesStub, Outlet } from "react-router";
+import { createRoutesStub } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { SHORTCUT_IDS } from "~/blocks/types";
 import { Providers } from "~/providers";
 import Home from "~/routes/home";
 import Live from "~/routes/live";
-import { YukaDock } from "~/scene/dock";
+import Shell from "~/routes/shell";
 import { restoreScenes, useScenes } from "~/scene/store";
+import { LONG_PAUSE } from "~/scene/timing";
 import { useCart } from "~/stores/cart";
 
 const initial = useScenes.getState();
@@ -16,8 +17,7 @@ const initial = useScenes.getState();
 function TestRoot() {
   return (
     <Providers>
-      <Outlet />
-      <YukaDock />
+      <Shell />
     </Providers>
   );
 }
@@ -42,16 +42,19 @@ function renderApp(start = "/shop?sort=cheap") {
   return render(<Stub initialEntries={[start]} />);
 }
 
-async function say(user: ReturnType<typeof userEvent.setup>, text: string) {
-  if (!screen.queryByRole("textbox", { name: "Что нужно?" })) {
-    await user.click(screen.getByRole("button", { name: "Открыть чат с Юкой" }));
-  }
-  await user.type(await screen.findByRole("textbox", { name: "Что нужно?" }), `${text}{Enter}`);
-}
-
-const field = () => screen.getByRole("textbox", { name: "Что нужно?" });
+const field = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Что нужно?" });
 const floatingOrb = () => screen.queryByRole("button", { name: "Открыть чат с Юкой" });
 
+/** Types without sending anything: there is nothing to press. */
+async function say(user: ReturnType<typeof userEvent.setup>, text: string) {
+  const orb = floatingOrb();
+  if (orb) {
+    await user.click(orb);
+  }
+  await user.type(await screen.findByRole("textbox", { name: "Что нужно?" }), text);
+}
+
+const status = () => within(screen.getByRole("complementary", { name: "Юка" })).getByRole("status");
 const title = (name: string) => screen.findByRole("heading", { level: 1, name });
 
 beforeEach(() => {
@@ -71,28 +74,71 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-test("a phrase becomes a screen, the next one refines it", async () => {
+test("the screen follows the text", async () => {
   const user = userEvent.setup();
-  renderApp();
-
+  renderApp("/");
   await say(user, "Хочу пиццу до 700 ₽");
+  const input = field();
   expect(await title("Пицца")).toBeInTheDocument();
   expect(await screen.findByText("Самое подходящее")).toBeInTheDocument();
-  expect(screen.getByRole("status")).toHaveTextContent("Экран собран: 3 блока");
+  const [scene] = useScenes.getState().scenes;
 
-  await say(user, "подешевле");
+  // The page has changed under the field, and the user goes on in the middle of the phrase.
+  expect(field()).toBe(input);
+  expect(input).toHaveFocus();
+  await user.type(input, " подешевле");
   expect(await screen.findByRole("button", { name: /Сначала дешевле/ })).toBeInTheDocument();
+  expect(input).toHaveValue("Хочу пиццу до 700 ₽ подешевле");
+  await waitFor(() => expect(status()).toHaveTextContent("Экран собран"));
+  expect(useScenes.getState().scenes.map(({ id }) => id)).toEqual([scene?.id]);
+
+  // The condition leaves the text, and the screen follows.
   await user.click(screen.getByRole("button", { name: /Убрать условие:\s*до 700/ }));
+  await waitFor(() => expect(input).toHaveValue("Хочу пиццу подешевле"));
   await waitFor(() =>
     expect(screen.queryByRole("button", { name: /Убрать условие:\s*до 700/ })).toBeNull(),
   );
   expect(screen.getByRole("button", { name: /Сначала дешевле/ })).toBeInTheDocument();
+});
 
-  // Only the user's messages, Yuka is silent.
-  await user.click(field());
-  const messages = screen.getByRole("list", { name: "Ваши запросы" });
-  expect(within(messages).getAllByRole("listitem")).toHaveLength(2);
-  expect(useCart.getState().lines).toEqual([]);
+test("nothing is shown while the meaning is not clear", async () => {
+  const user = userEvent.setup();
+  renderApp("/");
+  await say(user, "хочу");
+  await new Promise((resolve) => setTimeout(resolve, LONG_PAUSE + 100));
+  expect(useScenes.getState().scenes).toEqual([]);
+
+  await user.type(field(), " пиццу до 7");
+  expect(await title("Пицца")).toBeInTheDocument();
+  // Seven rubles are a remark only for those who have really stopped there.
+  expect(screen.queryByText(/ничего не нашлось/)).toBeNull();
+  await user.type(field(), "00 ");
+  expect(await screen.findByRole("button", { name: /Убрать условие:\s*до 700/ })).toBeVisible();
+
+  // The last good screen stays when the rest is nonsense.
+  await user.type(field(), "{Enter}");
+  await user.clear(field());
+  await user.type(field(), "абырвалг{Enter}");
+  await waitFor(() => expect(status()).toHaveTextContent("Ничего не нашлось"));
+  expect(await title("Пицца")).toBeInTheDocument();
+});
+
+test("an erased phrase brings the ordinary screen back", async () => {
+  const user = userEvent.setup();
+  renderApp("/");
+  await say(user, "маникюр завтра");
+  const input = field();
+  expect(await title("Маникюр")).toBeInTheDocument();
+  await waitFor(() => expect(status()).toHaveTextContent("Экран собран"));
+
+  await user.clear(input);
+  expect(await screen.findByRole("heading", { name: "Акции" })).toBeInTheDocument();
+  expect(field()).toBe(input);
+  expect(input).toHaveFocus();
+  expect(screen.getByRole("list", { name: "Недавние запросы" })).toHaveTextContent(
+    "маникюр завтра",
+  );
+  expect(screen.queryByRole("button", { name: "Вернуться к сборке" })).toBeNull();
 });
 
 test("a request to order and pay changes nothing by itself", async () => {
@@ -105,22 +151,46 @@ test("a request to order and pay changes nothing by itself", async () => {
 
 test("the switch goes to the ordinary screen and back", async () => {
   const user = userEvent.setup();
-  renderApp();
-  await say(user, "маникюр завтра");
+  renderApp("/");
+  await say(user, "маникюр завтра{Enter}");
   expect(await title("Маникюр")).toBeInTheDocument();
-
   await user.click(screen.getByRole("button", { name: "Обычный вид" }));
-  expect(await title("Обычный магазин")).toBeInTheDocument();
-  expect(useScenes.getState().origin?.href).toBe("/shop?sort=cheap");
+  expect(await screen.findByRole("heading", { name: "Акции" })).toBeInTheDocument();
+  expect(field()).toHaveValue("");
 
   await user.click(await screen.findByRole("button", { name: "Вернуться к сборке" }));
   expect(await title("Маникюр")).toBeInTheDocument();
+  expect(field()).toHaveValue("маникюр завтра");
+});
+
+test("the chat of an ordinary page: the same field over a changing screen", async () => {
+  const user = userEvent.setup();
+  const { container } = renderApp();
+  await say(user, "маникюр завтра");
+  const input = field();
+  expect(await title("Маникюр")).toBeInTheDocument();
+  expect(field()).toBe(input);
+  expect(input).toHaveFocus();
+  expect(container.querySelectorAll("[data-orb]")).toHaveLength(1);
+  expect(useScenes.getState().origin?.href).toBe("/shop?sort=cheap");
+
+  // Without the chat the same text is in the line.
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(field()).toHaveAttribute("id", "yuka-input"));
+  expect(field()).toHaveValue("маникюр завтра");
+  await waitFor(() => expect(field()).toHaveFocus());
+
+  // The shop has no line, so the field moves back to the chat.
+  await user.clear(field());
+  expect(await title("Обычный магазин")).toBeInTheDocument();
+  await waitFor(() => expect(field()).toHaveAttribute("id", "yuka-chat-input"));
+  expect(field()).toHaveFocus();
 });
 
 test("the screen survives a reload, broken data does not", async () => {
   const user = userEvent.setup();
   const { unmount } = renderApp();
-  await say(user, "отель у моря на двоих");
+  await say(user, "отель у моря на двоих{Enter}");
   expect(await title("Отель у моря")).toBeInTheDocument();
   const id = useScenes.getState().scenes[0]?.id;
   unmount();
@@ -129,6 +199,7 @@ test("the screen survives a reload, broken data does not", async () => {
   act(restoreScenes);
   renderApp(`/live/${id}`);
   expect(await title("Отель у моря")).toBeInTheDocument();
+  expect(field()).toHaveValue("отель у моря на двоих");
 
   const saved = JSON.parse(sessionStorage.getItem("morph-render:scenes") ?? "{}");
   saved.scenes[0].blocks[0].props = { item: { kind: "virus", id: 1 } };
@@ -146,6 +217,7 @@ test("a phrase nobody understands leads to examples", async () => {
   expect(await title("Ничего не нашлось")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Маникюр завтра" }));
   expect(await title("Маникюр")).toBeInTheDocument();
+  expect(field()).toHaveValue("Маникюр завтра");
 });
 
 test("Escape closes the chat and returns the focus to the orb", async () => {
@@ -154,39 +226,19 @@ test("Escape closes the chat and returns the focus to the orb", async () => {
   await user.click(screen.getByRole("button", { name: "Открыть чат с Юкой" }));
   await screen.findByRole("textbox", { name: "Что нужно?" });
   await user.keyboard("{Escape}");
-  await waitFor(() =>
-    expect(screen.getByRole("button", { name: "Открыть чат с Юкой" })).toHaveFocus(),
-  );
-});
-
-test("the home page has the line instead of the search", async () => {
-  const user = userEvent.setup();
-  const { container } = renderApp("/");
-  expect(await screen.findByRole("textbox", { name: "Что нужно?" })).not.toHaveFocus();
-  expect(screen.queryByText("Еда, товары, услуги, отели")).toBeNull();
-  expect(container.querySelector('a[href^="/search"]')).toBeNull();
-  // Nothing is asked from the model until the user comes to the line.
-  expect(fetch).not.toHaveBeenCalled();
-  expect(floatingOrb()).toBeNull();
-  expect(container.querySelectorAll("[data-orb]")).toHaveLength(1);
-
-  await say(user, "маникюр завтра");
-  expect(await title("Маникюр")).toBeInTheDocument();
-  expect(container.querySelectorAll("[data-orb]")).toHaveLength(1);
-  expect(container.querySelector("[data-phrase]")).toHaveTextContent("маникюр завтра");
-  // The user can go on typing, and nothing covers the new screen.
-  expect(field()).toHaveFocus();
-  expect(screen.queryByRole("list", { name: "Ваши запросы" })).toBeNull();
-
-  await user.click(screen.getByRole("button", { name: "Обычный вид" }));
-  await user.click(await screen.findByRole("button", { name: "Вернуться к сборке" }));
-  expect(await title("Маникюр")).toBeInTheDocument();
+  await waitFor(() => expect(floatingOrb()).toHaveFocus());
 });
 
 test("the panel under the line: examples, then recent phrases", async () => {
   const user = userEvent.setup();
-  renderApp("/");
-  await user.click(await screen.findByRole("textbox", { name: "Что нужно?" }));
+  const { container } = renderApp("/");
+  expect(await screen.findByRole("textbox", { name: "Что нужно?" })).not.toHaveFocus();
+  expect(container.querySelector('a[href^="/search"]')).toBeNull();
+  expect(container.querySelectorAll("[data-orb]")).toHaveLength(1);
+  // Nothing is asked from the model until the user comes to the line.
+  expect(fetch).not.toHaveBeenCalled();
+
+  await user.click(field());
   const examples = screen.getByRole("list", { name: "Например" });
   await user.type(field(), "п");
   expect(examples).not.toBeInTheDocument();
@@ -198,9 +250,13 @@ test("the panel under the line: examples, then recent phrases", async () => {
   await user.click(field());
   await user.click(screen.getByRole("button", { name: "Маникюр завтра" }));
   expect(await title("Маникюр")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Обычный вид" }));
+  await screen.findByRole("heading", { name: "Акции" });
 
   await user.click(field());
-  expect(screen.getByRole("list", { name: "Ваши запросы" })).toHaveTextContent("Маникюр завтра");
+  expect(screen.getByRole("list", { name: "Недавние запросы" })).toHaveTextContent(
+    "Маникюр завтра",
+  );
   await user.click(screen.getByRole("button", { name: "Очистить" }));
   expect(await screen.findByRole("list", { name: "Например" })).toBeInTheDocument();
   // Leaving the line with the keyboard closes the panel.
@@ -208,10 +264,19 @@ test("the panel under the line: examples, then recent phrases", async () => {
   expect(screen.queryByRole("list", { name: "Например" })).toBeNull();
 });
 
-test("the floating orb stays on the pages without the line", async () => {
-  renderApp("/shop");
-  expect(await screen.findByRole("button", { name: "Открыть чат с Юкой" })).toBeInTheDocument();
-  expect(screen.queryByRole("textbox", { name: "Что нужно?" })).toBeNull();
+test("the model is asked once, after a long pause, about the last text only", async () => {
+  const user = userEvent.setup();
+  renderApp("/");
+  await say(user, "ломит");
+  await user.type(field(), " поясницу");
+  await waitFor(() => expect(status()).toHaveTextContent("Ничего не нашлось"), {
+    timeout: 3000,
+  });
+  const phrases = vi
+    .mocked(fetch)
+    .mock.calls.map(([, request]) => JSON.parse(String(request?.body)).messages[1].content)
+    .filter((content) => content !== "«привет»");
+  expect(phrases).toEqual(["«ломит поясницу»"]);
 });
 
 test("every ordinary screen without an id has a door from the assembled one", async () => {

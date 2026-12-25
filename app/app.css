@@ -473,22 +473,13 @@
     animation-direction: reverse;
   }
 
-  /* The previous screen steps back while the next one is being assembled. */
-  #content,
-  [data-page-body],
-  [data-page-body]:has([data-yuka-bar]) > * {
-    transition: opacity 260ms ease-out;
-  }
-
-  /* All of it, except for the line the user is talking to. */
-  #content[data-thinking]:not(:has([data-yuka-bar])),
-  #content[data-thinking]:has([data-yuka-bar]) [data-page-body]:not(:has([data-yuka-bar])),
-  #content[data-thinking] [data-page-body]:has([data-yuka-bar]) > :not(:has([data-yuka-bar])) {
-    opacity: 0.45;
-  }
-
   .yuka-panel {
     animation: yuka-panel 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* The title and the conditions change together with the phrase. */
+  .scene-text {
+    animation: scene-text 220ms ease-out;
   }
 
   /* Photos come out of their average colour. */
@@ -520,6 +511,12 @@
 @keyframes yuka-squeeze {
   to {
     transform: scale(0.84);
+  }
+}
+
+@keyframes scene-text {
+  from {
+    opacity: 0;
   }
 }
 

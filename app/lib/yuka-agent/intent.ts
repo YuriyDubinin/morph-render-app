@@ -42,27 +42,7 @@ export interface IntentPart extends IntentConditions {
 }
 
 export interface Intent {
-  type: "new" | "refine";
   parts: IntentPart[];
 }
 
 export const MAX_PARTS = 3;
-
-/** Adds the new conditions to the previous wishes: "cheaper", "now for three". */
-export function refineIntent(previous: Intent, change: Intent): Intent {
-  const [first] = change.parts;
-  if (!first) {
-    return previous;
-  }
-  const { service, words, ...conditions } = first;
-  const isMentioned = previous.parts.some((part) => part.service === service);
-
-  return {
-    type: "new",
-    parts: previous.parts.map((part) =>
-      isMentioned && part.service !== service
-        ? part
-        : { ...part, ...conditions, words: [...new Set([...part.words, ...words])] },
-    ),
-  };
-}

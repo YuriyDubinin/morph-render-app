@@ -5,13 +5,7 @@ import {
   MODEL,
   MODEL_OPTIONS,
 } from "~/lib/yuka-agent/config";
-import {
-  type Intent,
-  type IntentPart,
-  MAX_PARTS,
-  SERVICES,
-  type Service,
-} from "~/lib/yuka-agent/intent";
+import { type IntentPart, MAX_PARTS, SERVICES, type Service } from "~/lib/yuka-agent/intent";
 
 /** Short on purpose: the model writes about 45 tokens a second, and the user is waiting. */
 const ANSWER_SCHEMA = {
@@ -55,15 +49,7 @@ words — 1–3 слова для поиска по каталогу на рус
 «отдохнуть от города с собакой» → {"parts":[{"service":"stays","words":["природа"]}]}
 «какая сегодня погода» → {"parts":[{"service":"none","words":[]}]}`;
 
-function buildRequest(
-  text: string,
-  previous: Intent | undefined,
-  limit = MODEL_OPTIONS.num_predict,
-) {
-  const context = previous?.parts
-    .map((part) => `${part.service ?? "none"}: ${part.words.join(", ")}`)
-    .join("; ");
-
+function buildRequest(text: string, limit = MODEL_OPTIONS.num_predict) {
   return {
     model: MODEL,
     stream: false,
@@ -73,7 +59,7 @@ function buildRequest(
     messages: [
       // Never changes, so Ollama reads it once and reuses the result.
       { role: "system", content: SYSTEM_PROMPT },
-      { role: "user", content: `${context ? `До этого искали: ${context}\n` : ""}«${text}»` },
+      { role: "user", content: `«${text}»` },
     ],
   };
 }
@@ -125,16 +111,10 @@ async function send(body: object, signal: AbortSignal): Promise<unknown> {
 }
 
 /** Null when the model is off, too slow or answered nonsense. Throws only when cancelled. */
-export async function askModel(
-  text: string,
-  previous: Intent | undefined,
-  signal: AbortSignal,
-): Promise<IntentPart[] | null> {
+export async function askModel(text: string, signal: AbortSignal): Promise<IntentPart[] | null> {
   const timeout = AbortSignal.timeout(ANSWER_TIMEOUT_MS);
   try {
-    return parseAnswer(
-      await send(buildRequest(text, previous), AbortSignal.any([signal, timeout])),
-    );
+    return parseAnswer(await send(buildRequest(text), AbortSignal.any([signal, timeout])));
   } catch {
     signal.throwIfAborted();
     return null;
@@ -144,7 +124,7 @@ export async function askModel(
 /** Loads the model and the prompt into memory while the user is still typing. */
 export function warmUpModel(): void {
   const oneToken = 1;
-  send(buildRequest("привет", undefined, oneToken), AbortSignal.timeout(30_000)).catch(() => {
+  send(buildRequest("привет", oneToken), AbortSignal.timeout(30_000)).catch(() => {
     // Without the model the rules do the work.
   });
 }

@@ -3,6 +3,8 @@ import type { AccountScreen, IntentSort, Service } from "~/lib/yuka-agent/intent
 
 const THAI = /[\u0e00-\u0e7f]/;
 
+const MIN_THAI_START = 3;
+
 /** Words in any form → meaning. Thai words are looked up as parts of the phrase. */
 class Vocabulary<T> {
   readonly #stems = new Map<string, T>();
@@ -26,6 +28,26 @@ class Vocabulary<T> {
 
   get(word: string): T | undefined {
     return this.#stems.get(stem(word));
+  }
+
+  /** Thai has no spaces, so the end of a phrase can be a half of a word: "โรงแร". */
+  isCutAtEnd(phrase: string): boolean {
+    return this.thai.some(([word]) => {
+      for (let length = word.length - 1; length >= MIN_THAI_START; length--) {
+        if (phrase.endsWith(word.slice(0, length))) {
+          return true;
+        }
+      }
+      return false;
+    });
+  }
+
+  /** Meanings of the words that start like this one. */
+  startingWith(start: string): T[] {
+    const own = stem(start);
+    return [...this.#stems, ...this.thai].flatMap(([word, meaning]) =>
+      word === own || word.startsWith(start) ? [meaning] : [],
+    );
   }
 }
 
@@ -101,6 +123,13 @@ export const compareWords = new Vocabulary<true>([
 
 /** Home is said without naming the address: "домой". */
 export const homeWords = new Vocabulary<string>([["Дом", "домой дом дома home บ้าน กลับบ้าน"]]);
+
+/** Words of dates and limits. They say nothing alone, but an unfinished word can become one. */
+export const CONDITION_WORDS =
+  `завтра послезавтра сегодня понедельник вторник среду четверг пятницу субботу
+  воскресенье выходные рейтингом дешевле дороже максимум полчаса неделю гостей человек ночей
+  tomorrow today tonight monday tuesday wednesday thursday friday saturday sunday weekend week under
+  below within over above between guests people nights rated`.split(/\s+/);
 
 export const NUMBER_WORDS: Record<string, number> = {
   один: 1,
