@@ -38,6 +38,8 @@ export interface IntentPart extends IntentConditions {
   words: string[];
   /** Where to go, for a taxi. */
   destination?: string;
+  /** Id of the car that suits what was said: with a dog, with suitcases. */
+  ride?: string;
   screen?: AccountScreen;
 }
 

@@ -182,7 +182,7 @@ function StayView({ stay }: { stay: Stay }) {
               <MapView to={stay.point} label={t("Схема: {0}, {1}", stay.name, stay.location)} />
             </div>
           </Section>
-          <ReviewList topic="stays" />
+          <ReviewList topic="stays" subject={stay.placeId} id={stay.id} />
         </div>
         <aside
           aria-label={t("Бронирование")}

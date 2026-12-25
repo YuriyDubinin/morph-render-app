@@ -13,6 +13,7 @@ import {
   compareWords,
   homeWords,
   NUMBER_WORDS,
+  rideWords,
   screenWords,
   serviceHints,
   serviceWords,
@@ -34,8 +35,33 @@ const DESTINATION = /(?:^|\s)(?:до|в|во|на|к|to)\s+(.+)$|(?:ไป)(.+)$
 
 /** "Есть" alone is too common a word to mean food. */
 const HUNGRY = /(?:хочу|хочется|охота)\s+есть(?!\p{L})/u;
-/** The rules cannot search for what must not be there, the model can: "без мяса" → "овощная". */
-const EXCLUSION = /(?<!\p{L})(?:без|without)\s+\p{L}+/gu;
+/**
+ * The rules cannot search for what must not be there, the model can: "без мяса" → "овощная".
+ * Food without gluten or lactose is different: it says so about itself.
+ */
+const EXCLUSION = /(?<!\p{L})(?:без|without)\s+(?!глютен|лактоз|gluten|lactose)\p{L}+/gu;
+
+/** "аэропорт с чемоданами" → where to go and the car for it. */
+function cutRide(said: string, phrase: string): { ride: string | undefined; rest: string } {
+  const thai = rideWords.thai.find(([word]) => phrase.includes(word));
+  const ride =
+    thai?.[1] ??
+    splitWords(phrase)
+      .map((word) => rideWords.get(word))
+      .find(Boolean);
+  const rest = said
+    .replace(/(?:(?<!\p{L})(?:с|со|на|with|a|an|the)\s+)?\p{L}+/gu, (piece) =>
+      splitWords(piece).some((word) => rideWords.get(word)) ? " " : piece,
+    )
+    .replace(thai?.[0] ?? "", "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return { ride, rest: (ride ? rest : said.trim()).replace(/^the\s+/, "") };
+}
+
+/** Words that name a section, but not here: a washing machine is not a car. */
+const MISLEADING =
+  /(?<=(?:стиральн|посудомоечн|сушильн)\p{L}*\s+)машин\p{L}*|(?<=для\s+)(?:каф|ресторан|отел|гостиниц|магазин)\p{L}*|(?<=escape\s+)rooms?/gu;
 
 interface ReadPart {
   part: IntentPart;
@@ -90,6 +116,7 @@ function readPart(phrase: string, context: AgentContext): ReadPart {
   if (HUNGRY.test(rest)) {
     part.service ??= "food";
   }
+  rest = rest.replace(MISLEADING, (word) => " ".repeat(word.length));
   const votes = new Map<Service, number>();
   let screen: IntentPart["screen"];
   let hint: Service | undefined;
@@ -130,7 +157,11 @@ function readPart(phrase: string, context: AgentContext): ReadPart {
 
   if (part.service === "taxi") {
     const [, russian, thai] = DESTINATION.exec(rest) ?? [];
-    const said = (russian ?? thai ?? part.words.join(" ")).replace(USED_PIECES, "").trim();
+    const { ride, rest: said } = cutRide(
+      (russian ?? thai ?? part.words.join(" ")).replace(USED_PIECES, ""),
+      rest,
+    );
+    part.ride = ride;
     const home = splitWords(said)
       .map((word) => homeWords.get(word))
       .find(Boolean);
@@ -219,6 +250,7 @@ export function readByRules(text: string, context: AgentContext): RulesResult {
 }
 
 const NUMBER_AT_END = /[$]?\d[\d ]*(?:[.,]\d*)?\s*$/u;
+const THAI = /[\u0e00-\u0e7f]/;
 /** Two letters can turn into anything. */
 const MIN_START = 3;
 
@@ -258,7 +290,10 @@ export interface UnfinishedReading {
 export function readUnfinished(text: string, context: AgentContext): UnfinishedReading | null {
   const phrase = normalize(text);
   const last = locateWords(phrase).at(-1);
-  if (!last || [serviceWords, screenWords, sortWords].some((words) => words.isCutAtEnd(phrase))) {
+  if (
+    !last ||
+    [serviceWords, serviceHints, screenWords, sortWords].some((words) => words.isCutAtEnd(phrase))
+  ) {
     return null;
   }
 
@@ -269,6 +304,11 @@ export function readUnfinished(text: string, context: AgentContext): UnfinishedR
   // "до 7" can become "до 700", and "за 40 м" is not about money.
   const start = phrase.slice(0, index).replace(NUMBER_AT_END, "");
   const before = readByRules(start, context);
+
+  function leadsOnlyTo(section: Service | null): boolean {
+    const ahead = sectionsAhead(word, context);
+    return ahead.size === 1 && section !== null && ahead.has(section);
+  }
 
   function isClear(): boolean {
     const part = all.intent.parts.at(-1);
@@ -286,6 +326,10 @@ export function readUnfinished(text: string, context: AgentContext): UnfinishedR
     if (part.service === "taxi") {
       return !part.destination?.endsWith(word);
     }
+    if (part.service === "account") {
+      // "карт" is both payment cards and potatoes.
+      return leadsOnlyTo("account");
+    }
     if (!part.words.includes(word)) {
       return true;
     }
@@ -293,7 +337,7 @@ export function readUnfinished(text: string, context: AgentContext): UnfinishedR
       return false;
     }
     // "мор" is both the sea and ice cream until the section is known from the other words.
-    const isOnlyOne = sectionsAhead(word, context).size === 1;
+    const isOnlyOne = leadsOnlyTo(part.service);
     if (!before.isCertain) {
       return isOnlyOne;
     }
@@ -303,7 +347,11 @@ export function readUnfinished(text: string, context: AgentContext): UnfinishedR
 
   if (!isClear()) {
     const { length } = start;
-    return before.isCertain ? { intent: before.intent, used: length, written: length } : null;
+    // Thai has no spaces, so what stands before can be a part of the same word: "field" of "airport".
+    const isSameWord = THAI.test(word) && sectionsOf(before) !== sectionsOf(all);
+    return before.isCertain && !isSameWord
+      ? { intent: before.intent, used: length, written: length }
+      : null;
   }
   // "пиц", "пицц" and "пиццу" are the same screen.
   const parts = all.intent.parts.map((part, position) =>

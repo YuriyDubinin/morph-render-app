@@ -161,7 +161,7 @@ function ProductView({ product }: { product: Product }) {
           ))}
         </dl>
       </Section>
-      <ReviewList topic="product" />
+      <ReviewList topic="product" subject={product.categoryId} id={product.id} />
       <QueryCarousel
         title={t("Похожие товары")}
         query={similar}

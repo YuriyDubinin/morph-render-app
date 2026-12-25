@@ -143,7 +143,7 @@ function ProviderView({ provider }: { provider: ServiceProvider }) {
             />
           ) : null}
           <div className="hidden lg:block">
-            <ReviewList topic={provider.categoryId} />
+            <ReviewList topic={provider.categoryId} id={provider.id} />
           </div>
         </div>
         <div
@@ -172,7 +172,7 @@ function ProviderView({ provider }: { provider: ServiceProvider }) {
           </Section>
         </div>
         <div className="lg:hidden">
-          <ReviewList topic={provider.categoryId} />
+          <ReviewList topic={provider.categoryId} id={provider.id} />
         </div>
       </div>
     </Page>

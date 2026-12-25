@@ -11,6 +11,7 @@ import type {
   Venue,
   Vertical,
 } from "~/data/types";
+import { amenities } from "~/features/stays/amenities";
 
 /** Everything the search looks through. */
 export interface Catalog {
@@ -144,6 +145,7 @@ export function listEntities(catalog: Catalog): Entity[] {
           [provider.profession, NAME],
           ...provider.services.map((item): [string, number] => [item.name, TYPE]),
           [nameOf(catalog.serviceCategories, provider.categoryId), GROUP],
+          ...provider.features.map((text): [string, number] => [text, DETAILS]),
           [provider.about, DETAILS],
         ],
         rating: provider.rating,
@@ -162,6 +164,8 @@ export function listEntities(catalog: Catalog): Entity[] {
           // The only thing a place is chosen by, so it is as important as the name.
           [nameOf(catalog.places, stay.placeId), NAME],
           [stay.location, GROUP],
+          ...stay.amenities.map((id): [string, number] => [amenities[id]?.name ?? "", GROUP]),
+          ...stay.rooms.map((room): [string, number] => [room.name, DETAILS]),
           [stay.about, DETAILS],
         ],
         rating: stay.rating,

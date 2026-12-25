@@ -4,6 +4,7 @@ import { CardGrid, CardGridSkeleton } from "~/components/card-grid";
 import { Picture } from "~/components/picture";
 import { Rating } from "~/components/rating";
 import { ReviewList } from "~/components/review-list";
+import { ShowMore } from "~/components/show-more";
 import { QueryView } from "~/components/states";
 import { Tabs } from "~/components/tabs";
 import { useProducts, useStore } from "~/data/queries";
@@ -64,11 +65,15 @@ function StoreView({ store }: { store: Store }) {
             content: (
               <QueryView query={products} skeleton={<CardGridSkeleton ratio="aspect-square" />}>
                 {(list) => (
-                  <CardGrid>
-                    {list.map((product) => (
-                      <ProductCard key={product.id} product={product} />
-                    ))}
-                  </CardGrid>
+                  <ShowMore list={list}>
+                    {(visible) => (
+                      <CardGrid>
+                        {visible.map((product) => (
+                          <ProductCard key={product.id} product={product} />
+                        ))}
+                      </CardGrid>
+                    )}
+                  </ShowMore>
                 )}
               </QueryView>
             ),
@@ -86,7 +91,7 @@ function StoreView({ store }: { store: Store }) {
                     formatPrice(store.freeDeliveryFrom),
                   )}
                 </p>
-                <ReviewList topic="store" />
+                <ReviewList topic="store" id={store.id} />
               </div>
             ),
           },

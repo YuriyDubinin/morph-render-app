@@ -5,7 +5,7 @@ import { cn } from "~/lib/cn";
 interface ChipGroupProps {
   /** Accessible name of the group. */
   label: string;
-  options: readonly { value: string; label: string; leading?: ReactNode }[];
+  options: readonly { value: string; label: string; leading?: ReactNode; disabled?: boolean }[];
   /** Selected values. With `multiple` off it holds at most one. */
   value: readonly string[];
   onChange: (value: string[]) => void;
@@ -37,8 +37,9 @@ export function ChipGroup({
           key={option.value}
           type="button"
           aria-pressed={value.includes(option.value)}
+          disabled={option.disabled && !value.includes(option.value)}
           onClick={() => toggle(option.value)}
-          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-border bg-surface px-4 text-sm font-medium whitespace-nowrap transition-opacity hover:opacity-80 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-border bg-surface px-4 text-sm font-medium whitespace-nowrap transition-opacity hover:opacity-80 disabled:opacity-50 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent"
         >
           {option.leading}
           {option.label}

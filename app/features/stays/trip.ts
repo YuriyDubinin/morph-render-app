@@ -76,6 +76,28 @@ export interface StayFilters {
   amenities: string[];
 }
 
+export const staySorts = [
+  { value: "popular", label: "Сначала популярные" },
+  { value: "rating", label: "По рейтингу" },
+  { value: "cheap", label: "Сначала дешевле" },
+  { value: "expensive", label: "Сначала дороже" },
+] as const;
+
+/** The price is the one on the card: of the cheapest room for these guests. */
+export function sortStays(stays: Stay[], sort: string, trip: Trip): Stay[] {
+  const price = (stay: Stay) => cheapestRoom(stay, trip)?.price ?? 0;
+  switch (sort) {
+    case "rating":
+      return [...stays].sort((a, b) => b.rating - a.rating);
+    case "cheap":
+      return [...stays].sort((a, b) => price(a) - price(b));
+    case "expensive":
+      return [...stays].sort((a, b) => price(b) - price(a));
+    default:
+      return [...stays].sort((a, b) => b.reviews - a.reviews);
+  }
+}
+
 export function parseStayFilters(params: URLSearchParams): StayFilters {
   const positive = (value: string | null) => (Number(value) > 0 ? Number(value) : null);
   return {

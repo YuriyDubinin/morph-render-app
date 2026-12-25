@@ -55,7 +55,8 @@ async function say(user: ReturnType<typeof userEvent.setup>, text: string) {
 }
 
 const status = () => within(screen.getByRole("complementary", { name: "Юка" })).getByRole("status");
-const title = (name: string) => screen.findByRole("heading", { level: 1, name });
+/** The first scene also loads the whole catalog, so a busy computer needs more than a second. */
+const title = (name: string) => screen.findByRole("heading", { level: 1, name }, { timeout: 4000 });
 
 beforeEach(() => {
   // No model: the rules must be enough for all the phrases here.

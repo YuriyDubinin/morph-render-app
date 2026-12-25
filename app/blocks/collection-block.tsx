@@ -104,7 +104,7 @@ export function CollectionBlock({ block }: { block: Block<"collection"> }) {
   return (
     <section
       aria-label={title}
-      className="grid overflow-hidden rounded-2xl border border-border lg:grid-cols-2"
+      className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border lg:grid-cols-2"
     >
       <PhotoBanner
         photo={photo}

@@ -37,6 +37,8 @@ export interface Address {
   label: string;
   line: string;
   point: GeoPoint;
+  /** A place in the city, not one of the user's own addresses. */
+  isPlace?: boolean;
 }
 
 export interface Option {
@@ -214,6 +216,10 @@ export interface RideOption extends PricedOption {
   seats: number;
   /** Minutes until the car arrives. */
   eta: number;
+  /** Absent for the usual cars; the rest is folded under a heading of its purpose. */
+  group?: "special" | "other";
+  /** The price is not for the whole ride: per hour, or only the beginning of it. */
+  pricing?: "hour" | "from";
 }
 
 export interface Review {

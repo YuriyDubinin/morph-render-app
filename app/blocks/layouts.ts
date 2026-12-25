@@ -145,7 +145,7 @@ export const defaultLayouts: Record<ScreenId, ScreenLayout> = {
             {
               id: "sea",
               title: "Выходные у моря",
-              text: "Отели на побережье, от 7 900 ₽ за ночь",
+              text: "Жильё на побережье, от 1 100 ₽ за ночь",
               href: "/stays?place=sea",
               tone: "stays",
               photo: photo("stay-quiet-bay"),
@@ -221,6 +221,23 @@ export const defaultLayouts: Record<ScreenId, ScreenLayout> = {
         props: { title: "Популярные услуги", moreHref: "/services" },
       },
       {
+        id: "weekend-kids",
+        type: "collection",
+        variant: "default",
+        props: {
+          title: "Выходные с детьми",
+          text: "Утром козы и свежий хлеб, днём игра с аниматором, вечером настолка на всю семью.",
+          tone: "stays",
+          photo: photo("stay-green-farm"),
+          items: [
+            { kind: "stay", id: "green-farm" },
+            { kind: "provider", id: "confetti" },
+            { kind: "product", id: "p66" },
+            { kind: "venue", id: "dough-lab" },
+          ],
+        },
+      },
+      {
         id: "recommendations",
         type: "product-list",
         variant: "grid",
@@ -278,10 +295,43 @@ export const defaultLayouts: Record<ScreenId, ScreenLayout> = {
         },
       },
       {
+        id: "late-dinner",
+        type: "collection",
+        variant: "default",
+        props: {
+          title: "Поздний ужин",
+          text: "Город уже спит, а кухня ещё работает: горячее привезут к полуночи и даже позже.",
+          tone: "food",
+          photo: photo("venue-night-wok"),
+          items: [
+            { kind: "venue", id: "night-wok" },
+            { kind: "venue", id: "smash-corner" },
+            { kind: "venue", id: "grill-block" },
+          ],
+        },
+      },
+      {
         id: "venues",
         type: "venue-list",
         variant: "filtered-grid",
         props: { title: "Все заведения" },
+      },
+      {
+        id: "for-company",
+        type: "collection",
+        variant: "default",
+        props: {
+          title: "На компанию",
+          text: "Большая пицца, сеты роллов и мясо с огня: хватит всем, и посуду мыть не придётся.",
+          tone: "food",
+          photo: photo("venue-rice-boat"),
+          items: [
+            { kind: "venue", id: "rice-boat" },
+            { kind: "venue", id: "wood-oven" },
+            { kind: "venue", id: "fire-yard" },
+            { kind: "venue", id: "crispy-wing" },
+          ],
+        },
       },
     ],
   },
@@ -340,6 +390,23 @@ export const defaultLayouts: Record<ScreenId, ScreenLayout> = {
         variant: "carousel",
         props: { title: "Со скидкой", source: "deals", pageSize: 12 },
       },
+      {
+        id: "gifts",
+        type: "collection",
+        variant: "default",
+        props: {
+          title: "Подарок до 2 000 ₽",
+          text: "Небольшие вещи, которые приятно вручить и коллеге, и бабушке.",
+          tone: "shop",
+          photo: photo("product-p46"),
+          items: [
+            { kind: "product", id: "p46" },
+            { kind: "product", id: "p53" },
+            { kind: "product", id: "p66" },
+            { kind: "product", id: "p40" },
+          ],
+        },
+      },
       { id: "stores", type: "store-list", variant: "default", props: { title: "Магазины" } },
       {
         id: "top",
@@ -363,6 +430,23 @@ export const defaultLayouts: Record<ScreenId, ScreenLayout> = {
         type: "promo-carousel",
         variant: "default",
         props: { title: "Стоит попробовать", items: showcaseServices },
+      },
+      {
+        id: "broken-home",
+        type: "collection",
+        variant: "default",
+        props: {
+          title: "Сломалось дома",
+          text: "Течёт, не включается или не открывается: эти мастера приедут и починят на месте.",
+          tone: "services",
+          photo: photo("provider-blue-pipe"),
+          items: [
+            { kind: "provider", id: "blue-pipe" },
+            { kind: "provider", id: "second-life" },
+            { kind: "provider", id: "door-lock" },
+            { kind: "provider", id: "watt-team" },
+          ],
+        },
       },
       {
         id: "popular",
@@ -399,6 +483,23 @@ export const defaultLayouts: Record<ScreenId, ScreenLayout> = {
         type: "stay-list",
         variant: "filtered-grid",
         props: { title: "Отели и домики" },
+      },
+      {
+        id: "with-pet",
+        type: "collection",
+        variant: "default",
+        props: {
+          title: "С питомцем",
+          text: "Здесь рады гостям на четырёх лапах, а гулять можно прямо от крыльца.",
+          tone: "stays",
+          photo: photo("stay-snow-chalet"),
+          items: [
+            { kind: "stay", id: "snow-chalet" },
+            { kind: "stay", id: "green-farm" },
+            { kind: "stay", id: "river-raft" },
+            { kind: "stay", id: "dune-camp" },
+          ],
+        },
       },
     ],
   },

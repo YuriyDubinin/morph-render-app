@@ -5,6 +5,7 @@ import en from "~/i18n/en.json";
 import th from "~/i18n/th.json";
 import { dayToken, localize, priceToken, t, toSource } from "~/i18n/translate";
 import { formatPrice, plural } from "~/lib/format";
+import { allReviews } from "~/mocks/reviews";
 import * as server from "~/mocks/server";
 import { useLocale } from "~/stores/locale";
 
@@ -57,12 +58,8 @@ async function contentTexts(): Promise<string[]> {
     server.getDishes(),
     server.getOrders(),
     server.getConversations(),
-    ...["food", "rations", "product", "store", "cleaning", "repair", "beauty", "leisure"].map(
-      server.getReviews,
-    ),
-    ...["business", "tutors", "stays"].map(server.getReviews),
   ]);
-  return textsOf([lists, defaultLayouts]);
+  return textsOf([lists, allReviews, defaultLayouts]);
 }
 
 test.each([

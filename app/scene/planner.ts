@@ -360,7 +360,7 @@ function asWritten(words: string, text: string): string {
   return capitalize(line.replace(/^(улиц)у(?=\s)/i, `$1а`));
 }
 
-function planTaxi({ destination }: IntentPart, index: SearchIndex, text: string): Section {
+function planTaxi({ destination, ride }: IntentPart, index: SearchIndex, text: string): Section {
   const address = destination ? findAddress(destination, index) : undefined;
   const line = destination ? asWritten(destination, text) : undefined;
   const words = splitWords(destination ?? "");
@@ -370,10 +370,13 @@ function planTaxi({ destination }: IntentPart, index: SearchIndex, text: string)
     headline: line ? `Такси → ${address ? (label ?? line) : line}` : "Такси",
     blocks: [
       {
-        id: `taxi-${address?.id ?? line ?? "ask"}`,
+        id: ["taxi", address?.id ?? line ?? "ask", ride].filter(Boolean).join("-"),
         type: "ride",
         variant: "default",
-        props: address ? { addressId: address.id } : line ? { addressLine: line } : {},
+        props: {
+          ...(address ? { addressId: address.id } : line ? { addressLine: line } : {}),
+          ...(ride ? { optionId: ride } : {}),
+        },
       },
     ],
     notes: [],

@@ -29,10 +29,11 @@ test.each([
   ["ru", "пиццу", /^dish:.*pizza/],
   ["ru", "хочу грибную пиццу", /pizza-mushroom/],
   ["ru", "суп", /^dish:steam-lantern|^dish:noodle-lane/],
-  ["ru", "бургер", /^dish:grill-block:burger|^dish:bun-station/],
+  ["ru", "бургер", /^dish:.*burger$/],
   ["ru", "наушники", /^product:p1$/],
   ["ru", "нушники", /^product:p1$/],
-  ["ru", "кроссовки", /^product:p[78]$/],
+  // Since there are running shoes, sneakers of leather are only the second.
+  ["ru", "кроссовки", /^product:p39$/],
   ["ru", "коврик для йоги", /^product:p17$/],
   ["ru", "маникюр", /^provider:nail-studio/],
   ["ru", "манекюр", /^provider:nail-studio/],
@@ -41,9 +42,23 @@ test.each([
   ["ru", "массаж", /^provider:bay-spa/],
   ["ru", "репетитор по математике", /^provider:ilya-m/],
   ["ru", "crm", /^provider:order-crm/],
-  ["ru", "горы", /^stay:pine-slope/],
+  ["ru", "горы", /^stay:(pine-slope|snow-chalet|first-lift)$/],
   ["ru", "озеро", /^stay:/],
+  ["ru", "суши", /^dish:rice-boat/],
+  ["ru", "без глютена", /^venue:free-from$/],
+  ["ru", "торт", /birthday-cake|cake/],
+  ["ru", "течёт кран", /^provider:blue-pipe/],
+  ["ru", "сломался холодильник", /^provider:second-life/],
+  ["ru", "захлопнулась дверь", /^provider:door-lock/],
+  ["ru", "яхта", /^provider:white-sail/],
+  ["ru", "квест", /^provider:locked-room/],
+  ["ru", "подарок", /^product:p56$/],
+  ["ru", "капсульный отель", /^stay:pod-station/],
+  ["ru", "глэмпинг", /^stay:star-domes/],
   ["en", "pizza", /^dish:.*pizza/],
+  ["en", "leaking tap", /^provider:blue-pipe/],
+  ["en", "escape room", /^provider:locked-room/],
+  ["th", "ช่างภาพ", /^provider:light-day/],
   ["en", "mushroom pizza", /pizza-mushroom/],
   ["en", "headphones", /^product:p1$/],
   ["en", "nails", /^provider:nail-studio/],
@@ -62,7 +77,7 @@ test.each([
 ] as const)("%s: «%s» in the section of hotels", (language, text) => {
   // Without a section it is also about weddings on the shore: the agent chooses the section.
   const [best] = indexes[language]?.search({ text, verticals: ["stays"] }) ?? [];
-  expect(best?.id).toMatch(/^(quiet-bay|white-terraces)$/);
+  expect(best?.id).toMatch(/^(quiet-bay|white-terraces|still-shore)$/);
 });
 
 test.each(["абырвалг", "хочу мне пожалуйста", "???"])("«%s» finds nothing", (text) => {
@@ -73,5 +88,5 @@ test("conditions are strict", () => {
   const hits = indexes.ru?.search({ text: "пицца", kinds: ["dish"], maxPrice: 700_00 }) ?? [];
   expect(hits.length).toBeGreaterThan(0);
   expect(hits.every((hit) => (hit.price ?? 0) <= 700_00)).toBe(true);
-  expect(indexes.ru?.search({ kinds: ["stay"], guests: 12 })).toEqual([]);
+  expect(indexes.ru?.search({ kinds: ["stay"], guests: 20 })).toEqual([]);
 });

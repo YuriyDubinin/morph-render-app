@@ -4,11 +4,18 @@ import { Button } from "~/components/button";
 import { CardGrid, CardGridSkeleton } from "~/components/card-grid";
 import { ChipGroup } from "~/components/chip-group";
 import { Sheet } from "~/components/sheet";
+import { ShowMore } from "~/components/show-more";
+import { SortSelect } from "~/components/sort-select";
 import { EmptyState, QueryView } from "~/components/states";
 import { useCategory, useProducts, useStores } from "~/data/queries";
 import type { Category } from "~/data/types";
 import { FilterPanel } from "~/features/shop/filter-panel";
-import { applyFilters, parseFilters, sortOptions } from "~/features/shop/filters";
+import {
+  applyFilters,
+  type ProductFilters,
+  parseFilters,
+  sortOptions,
+} from "~/features/shop/filters";
 import { ProductCard } from "~/features/shop/product-card";
 import { t, useI18n } from "~/i18n/translate";
 import { plural } from "~/lib/format";
@@ -35,16 +42,23 @@ function CategoryView({ category }: { category: Category }) {
   useI18n();
   const { params, set } = useUrlState();
   const filters = parseFilters(params);
-  const products = useProducts((list) =>
-    applyFilters(
-      list.filter((product) => product.categoryId === category.id),
-      filters,
-    ),
-  );
+  const all = useProducts((list) => list.filter((product) => product.categoryId === category.id));
+  const products = applyFilters(all.data ?? [], filters);
   const stores = useStores();
+  /** Choices that leave something to look at. */
+  const isUseful = (changes: Partial<ProductFilters>) =>
+    applyFilters(all.data ?? [], { ...filters, ...changes }).length > 0;
   const [isSheetOpen, setIsSheetOpen] = useState(false);
-  const panel = <FilterPanel filters={filters} stores={stores.data ?? []} onChange={set} />;
-  const countText = plural(products.data?.length ?? 0, ["товар", "товара", "товаров"]);
+  const panel = (
+    <FilterPanel
+      filters={filters}
+      // Only the stores that sell something in this category.
+      stores={stores.data?.filter(({ id }) => all.data?.some((it) => it.storeId === id)) ?? []}
+      isUseful={isUseful}
+      onChange={set}
+    />
+  );
+  const countText = plural(products.length, ["товар", "товара", "товаров"]);
 
   return (
     <Page title={category.name} backTo="/shop">
@@ -55,7 +69,11 @@ function CategoryView({ category }: { category: Category }) {
         <div>
           <ChipGroup
             label={t("Подкатегории")}
-            options={category.subcategories.map((sub) => ({ value: sub.id, label: sub.name }))}
+            options={category.subcategories.map((sub) => ({
+              value: sub.id,
+              label: sub.name,
+              disabled: !isUseful({ sub: sub.id }),
+            }))}
             value={filters.sub ? [filters.sub] : []}
             onChange={([sub]) => set({ sub: sub ?? null })}
           />
@@ -69,27 +87,18 @@ function CategoryView({ category }: { category: Category }) {
               {t("Фильтры")}
             </Button>
             <p role="status" className="hidden flex-1 text-muted lg:block">
-              {products.data ? countText : ""}
+              {all.data ? countText : ""}
             </p>
-            <label className="min-w-0 flex-1 lg:flex-none">
-              <span className="sr-only">{t("Сортировка")}</span>
-              <select
-                value={filters.sort}
-                onChange={(event) => set({ sort: event.target.value })}
-                className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-base"
-              >
-                {sortOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {t(option.label)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SortSelect
+              options={sortOptions}
+              value={filters.sort}
+              onChange={(sort) => set({ sort })}
+            />
           </div>
           <QueryView
-            query={products}
+            query={all}
             skeleton={<CardGridSkeleton ratio="aspect-square" />}
-            isEmpty={(list) => list.length === 0}
+            isEmpty={() => products.length === 0}
             empty={
               <EmptyState
                 title={t("Ничего не подошло")}
@@ -102,12 +111,16 @@ function CategoryView({ category }: { category: Category }) {
               />
             }
           >
-            {(list) => (
-              <CardGrid>
-                {list.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </CardGrid>
+            {() => (
+              <ShowMore list={products}>
+                {(visible) => (
+                  <CardGrid>
+                    {visible.map((product) => (
+                      <ProductCard key={product.id} product={product} />
+                    ))}
+                  </CardGrid>
+                )}
+              </ShowMore>
             )}
           </QueryView>
         </div>

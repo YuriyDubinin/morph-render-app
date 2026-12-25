@@ -45,10 +45,14 @@ const EXACT = 1;
 const SYNONYM = 0.8;
 const PART = 0.7;
 const TYPO = 0.5;
+/** Only settles a tie. */
+const FIRST_WORD = 0.5;
 const MIN_PART = 3;
 const MIN_TYPO = 5;
 /** Weak matches next to strong ones are noise. */
 const NOISE = 0.25;
+/** Descriptions have too many words: one of them always looks like a misspelled one. */
+const NAME_LIKE = 5;
 /** A section with words almost as important as the best one could be meant too. */
 const RIVAL = 0.6;
 
@@ -75,10 +79,12 @@ export class SearchIndex {
       entities.forEach((entity, number) => {
         for (const [text, weight] of entity.fields) {
           const words = splitWords(text);
-          for (const word of words) {
+          for (const [position, word] of words.entries()) {
             const key = stem(word);
             const term = this.#terms.get(key) ?? { weights: new Map() };
-            term.weights.set(number, Math.max(term.weights.get(number) ?? 0, weight));
+            // "Бургер с грибами" is more of a burger than "Набор бургеров".
+            const value = weight + (position === 0 ? FIRST_WORD : 0);
+            term.weights.set(number, Math.max(term.weights.get(number) ?? 0, value));
             this.#terms.set(key, term);
             this.#forms.add(word);
             if (!this.#written.has(key)) {
@@ -116,12 +122,14 @@ export class SearchIndex {
     }
 
     const result = new Map<number, number>();
-    const add = (term: Term | undefined, factor: number) => {
+    const add = (term: Term | undefined, factor: number, minWeight = 0) => {
       if (term) {
         // Rare words say more than common ones.
         const rarity = Math.log(1 + this.#entities.length / term.weights.size);
         for (const [number, weight] of term.weights) {
-          result.set(number, Math.max(result.get(number) ?? 0, weight * factor * rarity));
+          if (weight >= minWeight) {
+            result.set(number, Math.max(result.get(number) ?? 0, weight * factor * rarity));
+          }
         }
       }
     };
@@ -143,7 +151,7 @@ export class SearchIndex {
     if (result.size === 0 && key.length >= MIN_TYPO) {
       for (const [other, term] of this.#terms) {
         if (other.length >= MIN_TYPO - 1 && isOneTypoAway(key, other)) {
-          add(term, TYPO);
+          add(term, TYPO, NAME_LIKE);
         }
       }
     }
@@ -152,18 +160,27 @@ export class SearchIndex {
     return result;
   }
 
-  /** Services where the word means something, the most likely first. Addresses do not count. */
+  /**
+   * Services where the word means something, the most likely first. Addresses do not count.
+   * With equal scores the section with more such things wins: cleaning is a service,
+   * even though one vacuum cleaner has it in the name.
+   */
   verticalsOf(word: string): { vertical: Vertical; score: number }[] {
-    const best = new Map<Vertical, number>();
+    const best = new Map<Vertical, { score: number; count: number }>();
     for (const [number, score] of this.#match(word)) {
       const entity = this.#entities[number];
       if (entity && entity.kind !== "address") {
-        best.set(entity.vertical, Math.max(best.get(entity.vertical) ?? 0, score));
+        const known = best.get(entity.vertical) ?? { score: 0, count: 0 };
+        const isBetter = score > known.score;
+        best.set(entity.vertical, {
+          score: Math.max(known.score, score),
+          count: isBetter ? 1 : known.count + Number(score === known.score),
+        });
       }
     }
     return [...best]
-      .map(([vertical, score]) => ({ vertical, score }))
-      .sort((a, b) => b.score - a.score);
+      .sort(([, a], [, b]) => b.score - a.score || b.count - a.count)
+      .map(([vertical, { score }]) => ({ vertical, score }));
   }
 
   /**

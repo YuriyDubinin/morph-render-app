@@ -2,13 +2,14 @@ import { Car, MapPin, MessageCircle, Phone, Star, Users } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router";
 import { Button } from "~/components/button";
+import { Disclosure } from "~/components/disclosure";
 import { IconButton } from "~/components/icon-button";
 import { OptionRow } from "~/components/option-row";
 import { SearchField } from "~/components/search-field";
 import { ErrorState, QueryView, Skeleton } from "~/components/states";
 import { useAddress, useAddresses, usePaymentMethods, useRideOptions } from "~/data/queries";
 import type { Address, RideOption } from "~/data/types";
-import type { Trip } from "~/features/taxi/ride";
+import { RIDE_GROUPS, type Trip } from "~/features/taxi/ride";
 import { t, useI18n } from "~/i18n/translate";
 import { cn } from "~/lib/cn";
 import { formatPrice } from "~/lib/format";
@@ -177,6 +178,14 @@ export function OptionsStep({
   );
 }
 
+/** What the number means: the whole ride, an hour of it or only its beginning. */
+export function ridePrice({ price, pricing }: RideOption): string {
+  if (pricing === "hour") {
+    return t("{0} в час", formatPrice(price));
+  }
+  return pricing === "from" ? t("от {0}", formatPrice(price)) : formatPrice(price);
+}
+
 interface RideOptionListProps {
   options: RideOption[];
   value: string;
@@ -186,33 +195,46 @@ interface RideOptionListProps {
 export function RideOptionList({ options, value, onChange }: RideOptionListProps) {
   useI18n();
   const name = useId();
-
-  return (
-    <fieldset className="my-2">
-      <legend className="sr-only">{t("Тариф")}</legend>
-      {options.map((option) => (
+  const rows = (group: RideOption["group"]) =>
+    options
+      .filter((option) => option.group === group)
+      .map((option) => (
         <OptionRow
           key={option.id}
           type="radio"
           name={name}
           checked={option.id === value}
           onChange={() => onChange(option.id)}
-          trailing={
-            <span className="font-semibold text-foreground">{formatPrice(option.price)}</span>
-          }
+          trailing={<span className="font-semibold text-foreground">{ridePrice(option)}</span>}
         >
           <span className="flex items-center gap-2 font-medium">
             {option.name}
-            <span className="inline-flex items-center gap-1 text-sm font-normal text-muted">
-              <Users aria-hidden="true" className="size-4" />
-              <span className="sr-only">{t("Мест:")} </span>
-              {option.seats}
-            </span>
+            {option.seats > 0 ? (
+              <span className="inline-flex items-center gap-1 text-sm font-normal text-muted">
+                <Users aria-hidden="true" className="size-4" />
+                <span className="sr-only">{t("Мест:")} </span>
+                {option.seats}
+              </span>
+            ) : null}
           </span>
           <span className="block text-sm text-muted">
             {t("{0} мин", option.eta)} · {option.description}
           </span>
         </OptionRow>
+      ));
+
+  return (
+    <fieldset className="my-2">
+      <legend className="sr-only">{t("Тариф")}</legend>
+      {rows(undefined)}
+      {RIDE_GROUPS.map((group) => (
+        <Disclosure
+          key={group.id}
+          title={t(group.name)}
+          open={options.some((option) => option.id === value && option.group === group.id)}
+        >
+          {rows(group.id)}
+        </Disclosure>
       ))}
     </fieldset>
   );
@@ -301,7 +323,7 @@ export function CompletedStep({ trip, onReset }: { trip: Trip; onReset: () => vo
   return (
     <>
       <Status title={t("Поездка завершена")} text={`${trip.option.name}, ${trip.to.line}`} />
-      <p className="mb-4 text-3xl font-bold">{formatPrice(trip.option.price)}</p>
+      <p className="mb-4 text-3xl font-bold">{ridePrice(trip.option)}</p>
       <RatingField value={rating} onChange={setRating} />
       {rating > 0 ? <p role="status">{t("Спасибо за оценку!")}</p> : null}
       <div className="mt-4 flex gap-3">

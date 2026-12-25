@@ -22,7 +22,7 @@ import { TripForm } from "~/features/stays/trip-form";
 import { useTrip } from "~/features/stays/use-trip";
 import { MapView } from "~/features/taxi/map-view";
 import type { PreparedRide } from "~/features/taxi/ride";
-import { customAddress, RideOptionList } from "~/features/taxi/steps";
+import { customAddress, RideOptionList, ridePrice } from "~/features/taxi/steps";
 import { t, useI18n } from "~/i18n/translate";
 import { formatPrice } from "~/lib/format";
 import { AddressButton } from "~/shell/address-button";
@@ -174,7 +174,8 @@ export function RideBlock({ block }: { block: Block<"ride"> }) {
   const addresses = useAddresses();
   const options = useRideOptions();
   const [chosen, setChosen] = useState<Address | null>(null);
-  const [optionId, setOptionId] = useState("economy");
+  const [optionId, setOptionId] = useState(block.props.optionId ?? "economy");
+  const [showsAll, setShowsAll] = useState(false);
 
   if (!from) {
     return <Skeleton className="h-96 rounded-3xl" />;
@@ -186,6 +187,7 @@ export function RideBlock({ block }: { block: Block<"ride"> }) {
     : others.find((address) => address.id === addressId);
   const to = chosen ?? wanted;
   const option = options.data?.find((item) => item.id === optionId);
+  const near = others.filter((address) => !address.isPlace || address === wanted);
 
   return (
     <Section
@@ -212,7 +214,7 @@ export function RideBlock({ block }: { block: Block<"ride"> }) {
                 onChoose={setChosen}
               />
             ) : null}
-            {others.map((address) => (
+            {(showsAll ? others : near).map((address) => (
               <DestinationChip
                 key={address.id}
                 address={address}
@@ -220,6 +222,15 @@ export function RideBlock({ block }: { block: Block<"ride"> }) {
                 onChoose={setChosen}
               />
             ))}
+            {showsAll || near.length === others.length ? null : (
+              <button
+                type="button"
+                onClick={() => setShowsAll(true)}
+                className="min-h-11 rounded-full px-4 text-sm font-medium text-accent"
+              >
+                {t("Ещё места")}
+              </button>
+            )}
           </fieldset>
           <QueryView query={options} skeleton={<Skeleton className="h-64" />}>
             {(list) => <RideOptionList options={list} value={optionId} onChange={setOptionId} />}
@@ -231,7 +242,7 @@ export function RideBlock({ block }: { block: Block<"ride"> }) {
                 state={{ ride: { from, to, optionId } satisfies PreparedRide }}
                 viewTransition
               >
-                {t("Продолжить · {0}", formatPrice(option.price))}
+                {t("Продолжить · {0}", ridePrice(option))}
               </Link>
             </Button>
           ) : (

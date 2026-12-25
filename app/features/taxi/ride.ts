@@ -1,5 +1,11 @@
 import type { Address, RideOption } from "~/data/types";
 
+/** The usual cars are always in sight; the rest waits under a heading that says what it is for. */
+export const RIDE_GROUPS = [
+  { id: "special", name: "С детьми, питомцем или багажом" },
+  { id: "other", name: "Не только поездка" },
+] as const;
+
 export interface Trip {
   from: Address;
   to: Address;

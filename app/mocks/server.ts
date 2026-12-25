@@ -20,8 +20,11 @@ import type {
   Venue,
 } from "~/data/types";
 import * as account from "~/mocks/account";
+import { buildConversations } from "~/mocks/conversations";
 import * as food from "~/mocks/food";
+import { buildOrders } from "~/mocks/orders";
 import { reviewsOf } from "~/mocks/reviews";
+import { rideOptions } from "~/mocks/rides";
 import * as services from "~/mocks/services";
 import * as shop from "~/mocks/shop";
 import * as stays from "~/mocks/stays";
@@ -33,9 +36,9 @@ import * as stays from "~/mocks/stays";
 
 const LATENCY_MS = 200;
 
-let orders: Order[] = account.buildOrders();
-let conversations: Conversation[] = account.buildConversations();
-let nextOrderNumber = 1007;
+let orders: Order[] = buildOrders();
+let conversations: Conversation[] = buildConversations();
+let nextOrderNumber = Math.max(...orders.map((order) => Number(order.id))) + 1;
 
 async function respond<T>(data: T): Promise<T> {
   await new Promise((resolve) => setTimeout(resolve, LATENCY_MS));
@@ -44,7 +47,8 @@ async function respond<T>(data: T): Promise<T> {
 
 export const getAddresses = (): Promise<Address[]> => respond(account.addresses);
 export const getPaymentMethods = (): Promise<Option[]> => respond(account.paymentMethods);
-export const getReviews = (topic: string): Promise<Review[]> => respond(reviewsOf(topic));
+export const getReviews = (...about: Parameters<typeof reviewsOf>): Promise<Review[]> =>
+  respond(reviewsOf(...about));
 
 export const getCuisines = (): Promise<PhotoOption[]> => respond(food.cuisines);
 export const getVenues = (): Promise<Venue[]> => respond(food.venues);
@@ -54,7 +58,7 @@ export const getStores = (): Promise<Store[]> => respond(shop.stores);
 export const getServiceCategories = (): Promise<PhotoOption[]> =>
   respond(services.serviceCategories);
 export const getProviders = (): Promise<ServiceProvider[]> => respond(services.providers);
-export const getRideOptions = (): Promise<RideOption[]> => respond(services.rideOptions);
+export const getRideOptions = (): Promise<RideOption[]> => respond(rideOptions);
 export const getPlaces = (): Promise<PhotoOption[]> => respond(stays.places);
 export const getStays = (): Promise<Stay[]> => respond(stays.stays);
 export const getDishes = (): Promise<MenuItem[]> => respond(food.allDishes());

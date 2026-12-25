@@ -4,9 +4,18 @@ import { QueryView, Skeleton } from "~/components/states";
 import { useReviews } from "~/data/queries";
 import { t, useI18n } from "~/i18n/translate";
 
-export function ReviewList({ topic }: { topic: string }) {
+interface ReviewListProps {
+  /** Kind of things: "food", "product", "stays" and so on. */
+  topic: string;
+  /** Narrower than the topic: a cuisine, a category or a place. */
+  subject?: string;
+  /** The thing itself. */
+  id: string;
+}
+
+export function ReviewList({ topic, subject = "", id }: ReviewListProps) {
   useI18n();
-  const reviews = useReviews(topic);
+  const reviews = useReviews(topic, subject, id);
 
   return (
     <Section title={t("Отзывы")}>

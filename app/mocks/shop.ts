@@ -1,6 +1,12 @@
 import type { Category, Product, Store } from "~/data/types";
+import { alternate } from "~/mocks/alternate";
 import { photo, photoSeries } from "~/mocks/photo";
-import { productDetails } from "~/mocks/product-details";
+import { beauty } from "~/mocks/shop/beauty";
+import { electronics } from "~/mocks/shop/electronics";
+import { fashion } from "~/mocks/shop/fashion";
+import { home } from "~/mocks/shop/home";
+import { kids } from "~/mocks/shop/kids";
+import { sport } from "~/mocks/shop/sport";
 
 export const stores: Store[] = [
   {
@@ -43,6 +49,92 @@ export const stores: Store[] = [
     freeDeliveryFrom: 2000_00,
     photo: photo("store-play-field"),
   },
+  {
+    id: "desk-lab",
+    name: "Рабочий стол",
+    rating: 4.7,
+    reviews: 890,
+    description:
+      "Всё для удалённой работы: клавиатуры, камеры, свет. Поможем подобрать к вашему компьютеру.",
+    deliveryFee: 14900,
+    freeDeliveryFrom: 250000,
+    photo: photo("store-desk-lab"),
+  },
+  {
+    id: "warm-wardrobe",
+    name: "Тёплый шкаф",
+    rating: 4.5,
+    reviews: 1260,
+    description:
+      "Базовая одежда и верх на любую погоду. Можно заказать два размера и вернуть лишний.",
+    deliveryFee: 19900,
+    freeDeliveryFrom: 500000,
+    photo: photo("store-warm-wardrobe"),
+  },
+  {
+    id: "step-step",
+    name: "Шаг за шагом",
+    rating: 4.4,
+    reviews: 520,
+    description: "Обувь для города, бега и дождя. В карточке есть длина стопы для каждого размера.",
+    deliveryFee: 24900,
+    freeDeliveryFrom: 600000,
+    photo: photo("store-step-step"),
+  },
+  {
+    id: "kitchen-island",
+    name: "Кухонный остров",
+    rating: 4.8,
+    reviews: 1730,
+    description:
+      "Посуда и техника для кухни. Доставка всегда бесплатная, хрупкое пакуем в два слоя.",
+    deliveryFee: 0,
+    freeDeliveryFrom: 0,
+    photo: photo("store-kitchen-island"),
+  },
+  {
+    id: "clear-skin",
+    name: "Полка ухода",
+    rating: 4.6,
+    reviews: 980,
+    description:
+      "Уход за кожей и волосами. У каждого средства указан полный состав и срок после вскрытия.",
+    deliveryFee: 12900,
+    freeDeliveryFrom: 150000,
+    photo: photo("store-clear-skin"),
+  },
+  {
+    id: "trail-post",
+    name: "Тропа",
+    rating: 4.9,
+    reviews: 670,
+    description:
+      "Снаряжение для походов и велосипеда. Проверяем палатки сами, прежде чем взять их в продажу.",
+    deliveryFee: 29900,
+    freeDeliveryFrom: 700000,
+    photo: photo("store-trail-post"),
+  },
+  {
+    id: "cat-in-box",
+    name: "Кот в коробке",
+    rating: 4.8,
+    reviews: 1410,
+    description: "Игрушки, книги и вещи для детской. Подскажем подарок по возрасту.",
+    deliveryFee: 9900,
+    freeDeliveryFrom: 150000,
+    photo: photo("store-cat-in-box"),
+  },
+  {
+    id: "with-bow",
+    name: "С бантом",
+    rating: 4.7,
+    reviews: 340,
+    description:
+      "Подарки, которые не нужно упаковывать: завернём, положим открытку и привезём к нужному часу.",
+    deliveryFee: 19900,
+    freeDeliveryFrom: 300000,
+    photo: photo("store-with-bow"),
+  },
 ];
 
 export const categories: Category[] = [
@@ -53,6 +145,7 @@ export const categories: Category[] = [
     subcategories: [
       { id: "audio", name: "Аудио", photo: photo("product-p2") },
       { id: "gadgets", name: "Гаджеты", photo: photo("product-p3") },
+      { id: "computer", name: "Для компьютера", photo: photo("product-p28") },
     ],
   },
   {
@@ -62,6 +155,7 @@ export const categories: Category[] = [
     subcategories: [
       { id: "clothes", name: "Одежда", photo: photo("product-p5") },
       { id: "shoes", name: "Обувь", photo: photo("product-p8") },
+      { id: "accessories", name: "Аксессуары", photo: photo("product-p40") },
     ],
   },
   {
@@ -71,6 +165,8 @@ export const categories: Category[] = [
     subcategories: [
       { id: "kitchen", name: "Кухня", photo: photo("product-p9") },
       { id: "textile", name: "Текстиль", photo: photo("product-p12") },
+      { id: "appliances", name: "Техника для дома", photo: photo("product-p42") },
+      { id: "decor", name: "Свет и декор", photo: photo("product-p43") },
     ],
   },
   {
@@ -80,6 +176,7 @@ export const categories: Category[] = [
     subcategories: [
       { id: "skin", name: "Уход за кожей", photo: photo("product-p13") },
       { id: "hair", name: "Волосы", photo: photo("product-p15") },
+      { id: "gifts", name: "Ароматы и подарки", photo: photo("product-p54") },
     ],
   },
   {
@@ -98,122 +195,30 @@ export const categories: Category[] = [
     subcategories: [
       { id: "toys", name: "Игрушки", photo: photo("product-p22") },
       { id: "creative", name: "Творчество", photo: photo("product-p23") },
+      { id: "study", name: "Книги и учёба", photo: photo("product-p68") },
+      { id: "room", name: "Детская комната", photo: photo("product-p69") },
     ],
   },
 ];
 
-const COLORS = ["Графит", "Молочный", "Синий"];
-const CLOTHES_SIZES = ["S", "M", "L", "XL"];
-const SHOE_SIZES = ["38", "40", "42", "44"];
+const byCategory = { electronics, fashion, home, beauty, sport, kids };
 
-type ProductRow = [
-  name: string,
-  categoryId: string,
-  subcategoryId: string,
-  storeId: string,
-  price: number,
-  oldPrice: number | null,
-  rating: number,
-  reviews: number,
-  variants: string[],
-];
-
-const rows: ProductRow[] = [
-  [
-    "Беспроводные наушники с шумоподавлением",
-    "electronics",
-    "audio",
-    "north-light",
-    5490,
-    7990,
-    4.8,
-    912,
-    COLORS,
-  ],
-  ["Портативная колонка", "electronics", "audio", "north-light", 2990, 3990, 4.6, 455, COLORS],
-  ["Фитнес-браслет", "electronics", "gadgets", "north-light", 3490, null, 4.4, 388, COLORS],
-  [
-    "Внешний аккумулятор 10 000 мА·ч",
-    "electronics",
-    "gadgets",
-    "north-light",
-    1890,
-    2490,
-    4.7,
-    1204,
-    [],
-  ],
-  [
-    "Тёплый свитер с орнаментом",
-    "fashion",
-    "clothes",
-    "thread-room",
-    3490,
-    null,
-    4.5,
-    670,
-    CLOTHES_SIZES,
-  ],
-  ["Джинсовая куртка", "fashion", "clothes", "thread-room", 5490, 7990, 4.7, 214, CLOTHES_SIZES],
-  ["Кожаные кеды", "fashion", "shoes", "thread-room", 5990, 7490, 4.6, 530, SHOE_SIZES],
-  ["Замшевые ботинки", "fashion", "shoes", "thread-room", 7490, null, 4.3, 97, SHOE_SIZES],
-  [
-    "Сковорода с антипригарным покрытием",
-    "home",
-    "kitchen",
-    "home-shelf",
-    2190,
-    2990,
-    4.8,
-    860,
-    [],
-  ],
-  ["Набор керамических кружек", "home", "kitchen", "home-shelf", 1490, null, 4.9, 341, []],
-  ["Комплект постельного белья", "home", "textile", "home-shelf", 4290, 5490, 4.7, 412, COLORS],
-  ["Мягкий плед", "home", "textile", "home-shelf", 1990, null, 4.8, 655, COLORS],
-  ["Увлажняющий крем для лица", "beauty", "skin", "play-field", 890, 1190, 4.5, 720, []],
-  ["Сыворотка с витамином C", "beauty", "skin", "play-field", 1290, null, 4.4, 268, []],
-  ["Фен с ионизацией", "beauty", "hair", "north-light", 3990, 4990, 4.6, 190, []],
-  ["Восстанавливающий шампунь", "beauty", "hair", "play-field", 690, null, 4.3, 510, []],
-  ["Коврик для йоги", "sport", "fitness", "play-field", 1690, 2190, 4.7, 433, COLORS],
-  ["Набор эспандеров", "sport", "fitness", "play-field", 990, null, 4.5, 610, []],
-  ["Походный рюкзак 30 л", "sport", "outdoor", "play-field", 4490, null, 4.8, 156, COLORS],
-  ["Термос 1 л", "sport", "outdoor", "home-shelf", 1590, 1990, 4.6, 704, []],
-  ["Деревянный конструктор", "kids", "toys", "play-field", 1890, 2390, 4.9, 280, []],
-  ["Пазл «Летний луг», 500 деталей", "kids", "toys", "play-field", 1190, null, 4.8, 366, []],
-  ["Набор для рисования", "kids", "creative", "play-field", 1390, null, 4.7, 199, []],
-  ["Пластилин, 24 цвета", "kids", "creative", "play-field", 590, 790, 4.6, 845, []],
-];
-
-/** Every seventh product is sold out, so the "out of stock" state is easy to find. */
-const OUT_OF_STOCK_STEP = 7;
-
-export const products: Product[] = rows.map(
-  (
-    [name, categoryId, subcategoryId, storeId, price, oldPrice, rating, reviews, variants],
-    index,
-  ) => ({
-    id: `p${index + 1}`,
-    name,
-    categoryId,
-    subcategoryId,
-    storeId,
-    price: price * 100,
-    ...(oldPrice === null ? {} : { oldPrice: oldPrice * 100 }),
-    rating,
-    reviews,
-    inStock: (index + 1) % OUT_OF_STOCK_STEP !== 0,
-    description: productDetails[`p${index + 1}`]?.description ?? "",
-    specs: (productDetails[`p${index + 1}`]?.specs ?? []).map(([label, value]) => ({
-      name: label,
-      value,
+export const products: Product[] = alternate(
+  Object.entries(byCategory).map(([categoryId, list]) =>
+    list.map(({ price, oldPrice, isSoldOut, specs, variants = [], ...source }) => ({
+      ...source,
+      categoryId,
+      price: price * 100,
+      ...(oldPrice === undefined ? {} : { oldPrice: oldPrice * 100 }),
+      inStock: !isSoldOut,
+      specs: specs.map(([name, value]) => ({ name, value })),
+      photos: photoSeries(`product-${source.id}`),
+      variants: variants.map((name, index) => ({
+        id: `v${index + 1}`,
+        name,
+        // The last variant is unavailable to demonstrate the disabled state.
+        available: index !== variants.length - 1,
+      })),
     })),
-    photos: photoSeries(`product-p${index + 1}`),
-    variants: variants.map((variant, position) => ({
-      id: `v${position + 1}`,
-      name: variant,
-      // The last variant is unavailable to demonstrate the disabled state.
-      available: position !== variants.length - 1,
-    })),
-  }),
+  ),
 );

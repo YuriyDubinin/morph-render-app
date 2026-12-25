@@ -55,8 +55,8 @@ class Vocabulary<T> {
 export const serviceWords = new Vocabulary<Service>([
   [
     "taxi",
-    `такси машина машину поездка поехать доехать довези довезите отвези отвезите подвези трансфер ехать
-    taxi cab ride drive แท็กซี่ เรียกรถ`,
+    `такси машина машину поездка поехать доехать довези довезите отвези отвезите подвези трансфер ехать водитель водителя
+    taxi cab ride drive driver แท็กซี่ เรียกรถ`,
   ],
   [
     "food",
@@ -85,6 +85,24 @@ export const serviceWords = new Vocabulary<Service>([
 /** Decide the section but stay in the search: a hotel by the sea is found by the word "sea". */
 export const serviceHints = new Vocabulary<Service>([
   ["stays", "море моря пляж горы горах озеро sea seaside beach mountains lake ทะเล ชายหาด ภูเขา"],
+  ["taxi", "аэропорт посылка airport parcel สนามบิน พัสดุ"],
+]);
+
+/** What is taken along or needed on the way → the car for it, see app/mocks/rides.ts. */
+export const rideWords = new Vocabulary<string>([
+  ["kids", "ребенок ребенком детское кресло малышом child children kids baby เด็ก"],
+  ["pets", "собака собакой кошка кошкой кот котом питомец питомцем dog cat pet หมา แมว"],
+  ["access", "инвалидной инвалидная пандус wheelchair วีลแชร์"],
+  [
+    "cargo",
+    `чемодан чемоданы чемоданами багаж багажом лыжи лыжами велосипед велосипедом
+    luggage suitcase suitcases skis bike กระเป๋า สัมภาระ`,
+  ],
+  ["van", "минивэн компанией van minivan"],
+  ["electric", "электромобиль электромобиле electric"],
+  ["courier", "посылка посылку документы parcel package พัสดุ"],
+  ["hourly", "почасовой почасовая hourly"],
+  ["intercity", "межгород междугороднее intercity"],
 ]);
 
 export const screenWords = new Vocabulary<AccountScreen>([

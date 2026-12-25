@@ -96,7 +96,11 @@ function VenueView({ venue }: { venue: Venue }) {
             )}
           </QueryView>
           <div className="mt-8">
-            <ReviewList topic={venue.hasCalorieCalculator ? "rations" : "food"} />
+            <ReviewList
+              topic={venue.hasCalorieCalculator ? "rations" : "food"}
+              subject={venue.cuisineId}
+              id={venue.id}
+            />
           </div>
         </div>
         <VenueCart lines={lines} />

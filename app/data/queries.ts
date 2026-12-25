@@ -8,7 +8,15 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
-import type { MenuItem, NewOrder, Order, Product, ServiceProvider } from "~/data/types";
+import type {
+  MenuItem,
+  NewOrder,
+  Order,
+  Product,
+  ServiceProvider,
+  Stay,
+  Venue,
+} from "~/data/types";
 import { localize, toSource, useI18n } from "~/i18n/translate";
 import type { Catalog } from "~/lib/search/catalog";
 
@@ -138,13 +146,13 @@ function useText<T, R>(query: TextQuery<T>, select?: (data: T) => R) {
 export const useAddresses = () => useText(addresses);
 export const usePaymentMethods = () => useText(paymentMethods);
 export const useCuisines = () => useText(cuisines);
-export const useVenues = () => useText(venues);
+export const useVenues = (select?: (list: Venue[]) => Venue[]) => useText(venues, select);
 export const useCategories = () => useText(categories);
 /** `select` narrows the cached list, for example to deals only. */
 export const useProducts = (select?: (list: Product[]) => Product[]) => useText(products, select);
 export const useDishes = (select?: (list: MenuItem[]) => MenuItem[]) => useText(dishes, select);
 export const usePlaces = () => useText(places);
-export const useStays = () => useText(stays);
+export const useStays = (select?: (list: Stay[]) => Stay[]) => useText(stays, select);
 export const useStores = () => useText(stores);
 export const useServiceCategories = () => useText(serviceCategories);
 export const useProviders = (select?: (list: ServiceProvider[]) => ServiceProvider[]) =>
@@ -153,11 +161,11 @@ export const useRideOptions = () => useText(rideOptions);
 export const useOrders = () => useText(orders);
 export const useConversations = () => useText(conversations);
 
-/** Topic of the reviews: "food", "product", "stays" and so on. */
-export const useReviews = (topic: string) =>
+/** `topic` is "food", "product" and so on; `subject` is a cuisine, a category or a place. */
+export const useReviews = (topic: string, subject: string, id: string) =>
   useText({
-    queryKey: ["reviews", topic],
-    queryFn: async () => (await server()).getReviews(topic),
+    queryKey: ["reviews", topic, subject, id],
+    queryFn: async () => (await server()).getReviews(topic, subject, id),
   });
 
 export const usePhotoCredits = () =>

@@ -20,10 +20,12 @@ const ratingOptions = [
 interface FilterPanelProps {
   filters: ProductFilters;
   stores: Store[];
+  /** False when nothing would be left with this choice. */
+  isUseful: (changes: Partial<ProductFilters>) => boolean;
   onChange: (changes: Record<string, string | null>) => void;
 }
 
-export function FilterPanel({ filters, stores, onChange }: FilterPanelProps) {
+export function FilterPanel({ filters, stores, isUseful, onChange }: FilterPanelProps) {
   useI18n();
   const orNull = (value: string) => (value === ANY ? null : value);
 
@@ -31,13 +33,19 @@ export function FilterPanel({ filters, stores, onChange }: FilterPanelProps) {
     <div className="flex flex-col gap-6">
       <RadioChips
         label={t("Цена")}
-        options={localize(priceOptions)}
+        options={localize(priceOptions).map((option) => ({
+          ...option,
+          disabled: option.value !== ANY && !isUseful({ maxPrice: Number(option.value) }),
+        }))}
         value={filters.maxPrice?.toString() ?? ANY}
         onChange={(value) => onChange({ max: orNull(value) })}
       />
       <RadioChips
         label={t("Рейтинг")}
-        options={localize(ratingOptions)}
+        options={localize(ratingOptions).map((option) => ({
+          ...option,
+          disabled: option.value !== ANY && !isUseful({ minRating: Number(option.value) }),
+        }))}
         value={filters.minRating?.toString() ?? ANY}
         onChange={(value) => onChange({ rating: orNull(value) })}
       />
@@ -48,6 +56,10 @@ export function FilterPanel({ filters, stores, onChange }: FilterPanelProps) {
             key={store.id}
             type="checkbox"
             checked={filters.stores.includes(store.id)}
+            disabled={
+              !filters.stores.includes(store.id) &&
+              !isUseful({ stores: [...filters.stores, store.id] })
+            }
             onChange={(event) =>
               onChange({
                 stores: (event.target.checked
@@ -64,6 +76,7 @@ export function FilterPanel({ filters, stores, onChange }: FilterPanelProps) {
       <OptionRow
         type="checkbox"
         checked={filters.inStock}
+        disabled={!filters.inStock && !isUseful({ inStock: true })}
         onChange={(event) => onChange({ stock: event.target.checked ? "1" : null })}
       >
         {t("Только в наличии")}

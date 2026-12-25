@@ -100,7 +100,7 @@ const shapes: {
   "stay-offer": { variants: ["default"], props: { stayId: text } },
   ride: {
     variants: ["default"],
-    props: { addressId: optional(text), addressLine: optional(text) },
+    props: { addressId: optional(text), addressLine: optional(text), optionId: optional(text) },
   },
   "cart-summary": { variants: ["default"], props: {} },
   shortcuts: { variants: ["default"], props: { screens: list(oneOf(...SHORTCUT_IDS)) } },

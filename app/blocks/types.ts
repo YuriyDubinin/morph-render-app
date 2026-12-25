@@ -88,7 +88,10 @@ export interface BlockCatalog {
   /** Dates and guests come from the state of the block, like on the hotel page. */
   "stay-offer": { variant: "default"; props: { stayId: string } };
   /** Without an address the block asks for one. */
-  ride: { variant: "default"; props: { addressId?: string; addressLine?: string } };
+  ride: {
+    variant: "default";
+    props: { addressId?: string; addressLine?: string; optionId?: string };
+  };
   "cart-summary": { variant: "default"; props: Record<never, never> };
   shortcuts: { variant: "default"; props: { screens: ShortcutId[] } };
 }
